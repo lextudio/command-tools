@@ -230,10 +230,40 @@ static void print_branch_header(int is_z)
 		say(out, "# branch.ab +%zu -%zu%c", ahead, behind, end);
 }
 
+/** "## main...origin/main [ahead 1]" */
+static void print_short_branch(void)
+{
+	put_text(out, "## ");
+	if (git_repository_head_detached(repository) == 1) {
+		say(out, "%sHEAD (no branch)%s\n", color(RED), plain());
+		return;
+	}
+	git_reference *head;
+	git_commit *commit = find_head();
+	check(git_reference_lookup(&head, repository, "HEAD"));
+	const char *name = git_reference_symbolic_target(head);
+	say(out, "%s%s%s%s", commit ? "" : "No commits yet on ", color(GREEN), strncmp(name, "refs/heads/", 11) ? name : name + 11, plain());
+	git_oid id;
+	const char *upstream = find_upstream(name, &id);
+	if (upstream)
+		say(out, "...%s%s%s", color(RED), shorten(upstream), plain());
+	size_t ahead = 0, behind = 0;
+	if (upstream && git_oid_is_zero(&id))
+		put_text(out, " [gone]");
+	else if (upstream && commit)
+		check(git_graph_ahead_behind(&ahead, &behind, repository, git_commit_id(commit), &id));
+	if (ahead)
+		say(out, " [ahead %s%zu%s", color(GREEN), ahead, plain());
+	if (behind)
+		say(out, "%sbehind %s%zu%s", ahead ? ", " : " [", color(RED), behind, plain());
+	put_text(out, ahead || behind ? "]\n" : "\n");
+}
+
 int run_status(arguments_t *arguments)
 {
-	int is_full = take_flag(arguments, "--porcelain=v2"), is_z = take_flag(arguments, "-z"), has_branch = take_flag(arguments, "--branch");
-	int is_porcelain = take_flag(arguments, "--porcelain=v1") | take_flag(arguments, "--porcelain"), is_short = is_porcelain | take_flag(arguments, "-s") | take_flag(arguments, "--short");
+	int is_both = take_flag(arguments, "-sb") | take_flag(arguments, "-bs");
+	int is_full = take_flag(arguments, "--porcelain=v2"), is_z = take_flag(arguments, "-z"), has_branch = take_flag(arguments, "--branch") | take_flag(arguments, "-b") | is_both;
+	int is_porcelain = take_flag(arguments, "--porcelain=v1") | take_flag(arguments, "--porcelain"), is_short = is_porcelain | take_flag(arguments, "-s") | take_flag(arguments, "--short") | is_both;
 	char *untracked = take_value(arguments, "--untracked-files"), *ignored = take_value(arguments, "--ignored");
 	int all = take_flag(arguments, "-uall") || (untracked && !strcmp(untracked, "all")), none = take_flag(arguments, "-uno") || (untracked && !strcmp(untracked, "no"));
 	int has_ignored = take_flag(arguments, "--ignored") || (ignored && strcmp(ignored, "no"));
@@ -275,8 +305,8 @@ int run_status(arguments_t *arguments)
 		print_porcelain(index, changes, count, is_z);
 		return 0;
 	}
-	if (is_z || has_branch)
-		fail(129, "error: this git has -z and --branch only for git status --porcelain=v2");
+	if (is_z)
+		fail(129, "error: this git has -z only for git status --porcelain=v2");
 	if (!is_porcelain) {
 		for (size_t i = 0; i < count; i++) {
 			changes[i].path = strdup(to_relative(changes[i].path));
@@ -285,6 +315,8 @@ int run_status(arguments_t *arguments)
 		}
 	}
 	if (is_short) {
+		if (has_branch)
+			print_short_branch();
 		for (int part = 0; part < 2; part++) { // Files that Git does not know come last.
 			for (size_t i = 0; i < count; i++) {
 				change_t change = changes[i];

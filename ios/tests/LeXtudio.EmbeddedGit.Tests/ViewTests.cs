@@ -42,6 +42,9 @@ public sealed class ViewTests : ComparingTests
 
 	[Theory]
 	[InlineData("status --porcelain=v2 --branch -z --untracked-files=all\nstatus --porcelain=v2 --branch")]
+	[InlineData("status -sb\nstatus --short --branch\nstatus --porcelain -b\nstatus -b\nreal branch -f topic main~1\nreal branch -u topic\nstatus -sb\nreal branch -D topic\nstatus -sb\nreal checkout -q --detach\nstatus -sb")]
+	[InlineData("real checkout -q --orphan fresh\nstatus -sb")]
+	[InlineData("real update-ref refs/remotes/origin/main topic\nstatus -sb")] // Both have commits of their own.
 	[InlineData("for-each-ref \"--format=%(refname)%00%(objectname)%00%(*objectname)%00%(objecttype)%00%(HEAD)%00%(upstream)%00%(upstream:track)%00%(symref)%00%(contents)\" refs/heads refs/remotes refs/tags")]
 	[InlineData("for-each-ref\nfor-each-ref --points-at=v1 --format=%(refname:short)\nfor-each-ref --merged topic --format=%(refname:lstrip=2) refs/tags\nfor-each-ref \"--format=%(upstream:short) %(upstream:track,nobracket)\"")]
 	[InlineData("log -z --date-order -n 10 --format=%H%x00%P%x00%an%x00%ae%x00%s --stdin -- < main\\ntopic\\n")]
