@@ -22,5 +22,23 @@
     "platform": "ios",
     "component": "https://github.com/PCRE2Project/pcre2",
     "reason": "Needs a pattern that was made for it. Here patterns come from libgit2 itself, from the user's settings and from what the user types, never from a repository that is cloned."
+  },
+  {
+    "id": "RUSTSEC-2026-0649",
+    "platform": "android",
+    "component": "serde_json",
+    "reason": "In reading JSON. Only ripgrep has the package, and it only writes JSON, for rg --json."
+  },
+  {
+    "id": "RUSTSEC-2026-0650",
+    "platform": "android",
+    "component": "serde_json",
+    "reason": "In reading JSON. Only ripgrep has the package, and it only writes JSON, for rg --json."
+  },
+  {
+    "id": "RUSTSEC-2026-0659",
+    "platform": "android",
+    "component": "serde_json",
+    "reason": "In reading JSON. Only ripgrep has the package, and it only writes JSON, for rg --json."
   }
 ]
