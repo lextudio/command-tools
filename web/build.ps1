@@ -107,13 +107,10 @@ Write-Licenses "$work/packages.txt" $packages.Values
 Add-License 'Packages of Rust' $sources.rust 'MIT, Apache-2.0 and others: see the text' 'https://crates.io' @{ 'LICENSES.txt' = "$work/packages.txt" }
 Add-License 'wasi-libc' 'wasi-sdk-34' 'MIT, Apache-2.0 WITH LLVM-exception and others: see the text' 'https://github.com/WebAssembly/wasi-libc' @{ 'LICENSES.txt' = "$PSScriptRoot/licenses/wasi-libc.txt" }
 $rust = "$(& rustc "+$($sources.rust)" --print sysroot)/share/doc/rust"
-$texts = @{}
-foreach ($name in 'COPYRIGHT', 'LICENSE-MIT', 'LICENSE-APACHE') {
-    $file = Get-ChildItem $rust -File -Recurse | Where-Object Name -Match "^$name(\.\w+)?$" | Select-Object -First 1
-    if (-not $file) { throw "$rust has no $name" }
-    $texts[$file.Name] = $file.FullName
+# Of the standard library, which is in every program.
+Add-License 'Rust' $sources.rust 'MIT OR Apache-2.0' 'https://github.com/rust-lang/rust' @{
+    'COPYRIGHT-library.html' = "$rust/COPYRIGHT-library.html"; 'LICENSE-MIT.txt' = "$rust/licenses/MIT.txt"; 'LICENSE-APACHE.txt' = "$rust/licenses/Apache-2.0.txt"
 }
-Add-License 'Rust' $sources.rust 'MIT OR Apache-2.0' 'https://github.com/rust-lang/rust' $texts
 foreach ($file in [IO.Directory]::GetFiles("$PSScriptRoot/src")) { [IO.File]::Copy($file, "$output/$([IO.Path]::GetFileName($file))") }
 [IO.File]::Copy("$PSScriptRoot/commands.json", "$output/commands.json")
 Show-Files $output
