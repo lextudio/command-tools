@@ -990,7 +990,7 @@ int run_command(const char *in, const char *home_folder, int has_colors, int cou
 	if (!code) {
 		check(use_command_memory());
 		check(git_libgit2_init());
-#if defined __EMSCRIPTEN__ || defined __ANDROID__ || TARGET_OS_IPHONE
+#if TARGET_OS_IPHONE
 		check(git_libgit2_opts(GIT_OPT_SET_OWNER_VALIDATION, 0)); // All files that the program can reach are its own.
 #endif
 		check(register_network());

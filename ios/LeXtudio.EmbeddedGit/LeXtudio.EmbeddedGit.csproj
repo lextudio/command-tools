@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
+    <IsAotCompatible>true</IsAotCompatible>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591;CS1573</NoWarn>
+    <Version>0.3.1</Version>
+    <Authors>LeXtudio Inc.</Authors>
+    <Description>A git that runs in the process of its caller, on libgit2, for iOS.</Description>
+    <PathMap>$(MSBuildThisFileDirectory)=/_/ios/LeXtudio.EmbeddedGit/</PathMap>
+  </PropertyGroup>
+  <!-- The package LeXtudio.CommandTools takes the files from there. -->
+  <Target Name="CopyToPublicFolder" AfterTargets="Build" Condition="'$(PublicFolder)' != ''">
+    <Copy SourceFiles="$(TargetPath);$(DocumentationFile);@(_DebugSymbolsOutputPath->'%(FullPath)')" DestinationFolder="$(PublicFolder)" />
+  </Target>
+</Project>

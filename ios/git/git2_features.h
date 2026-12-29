@@ -12,11 +12,9 @@
 #define GIT_QSORT_BSD
 #elif !defined _WIN32
 #define GIT_USE_STAT_MTIM 1
-#ifndef __ANDROID__ // Since version 36 only.
 #define GIT_QSORT_GNU
 #endif
-#endif
-#if defined __EMSCRIPTEN__ || defined __linux__ && !defined __ANDROID__ // The others have /dev/urandom.
+#ifdef __linux__ // The others have /dev/urandom.
 #define GIT_RAND_GETENTROPY 1
 #endif
 #ifndef _WIN32

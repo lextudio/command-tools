@@ -12,7 +12,7 @@
   <ItemGroup>
     <Using Include="Xunit" />
     <PackageReference Include="xunit.v3" Version="3.2.2" />
-    <ProjectReference Include="../../src/LeXtudio.EmbeddedGit/LeXtudio.EmbeddedGit.csproj" />
-    <None Include="../../artifacts/native/$(NETCoreSdkPortableRuntimeIdentifier)/*" CopyToOutputDirectory="PreserveNewest" Visible="false" />
+    <ProjectReference Include="../LeXtudio.EmbeddedGit/LeXtudio.EmbeddedGit.csproj" />
+    <None Include="../../artifacts/ios/tests/$(NETCoreSdkPortableRuntimeIdentifier)/*" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
 </Project>

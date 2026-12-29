@@ -16,5 +16,11 @@
     "platform": "browser",
     "component": "chrono",
     "reason": "Says that the package is not maintained any more, not that something is wrong in it."
+  },
+  {
+    "id": "OSV-2026-343",
+    "platform": "ios",
+    "component": "https://github.com/PCRE2Project/pcre2",
+    "reason": "Needs a pattern that was made for it. Here patterns come from libgit2 itself, from the user's settings and from what the user types, never from a repository that is cloned."
   }
 ]

@@ -1,22 +1,53 @@
 #!/usr/bin/env pwsh
-# Compiles `git` for one platform: libgit2 (native/libgit2, unchanged) and the program in native/git.
+# Makes the git of the iPad version: libgit2 (externals/libgit2, unchanged) and the program in ios/git.
 #
-#   build.ps1 <platform>            # into artifacts/native/<platform>
+#   build.ps1 <part>    # into artifacts/ios
 #
-# browser-wasm   program.js and program.wasm, with the C compiler of .NET's workload wasm-tools (DOTNET is the program, if it is not `dotnet`)
-# ios-arm64      libembedded-git.a, with Xcode
-# osx-arm64      libembedded-git.dylib, with Xcode
-# android-*      libembedded-git.so, with the NDK in ANDROID_NDK_HOME
-# linux-*        libembedded-git.so, with clang, or the compiler CC, on a machine of that kind
-# win-*          embedded-git.dll, with llvm-mingw, whose folder is LLVM_MINGW
-param([Parameter(Mandatory)][ValidateSet('browser-wasm', 'ios-arm64', 'osx-arm64', 'android-arm64', 'android-x64', 'linux-x64', 'linux-arm64', 'win-x64', 'win-arm64')][string]$Platform)
+# library       lib/LeXtudio.EmbeddedGit.dll, through which an application calls it, and the licenses (DOTNET is the program, if it is not `dotnet`)
+# ios-arm64     native/libembedded-git.a, with Xcode
+# The same for the tests on a desktop, in tests/<part>:
+# osx-arm64     with Xcode
+# linux-*       with clang, or the compiler CC, on a machine of that kind
+# win-*         with llvm-mingw, whose folder is LLVM_MINGW
+param([Parameter(Mandatory)][ValidateSet('library', 'ios-arm64', 'osx-arm64', 'linux-x64', 'linux-arm64', 'win-x64', 'win-arm64')][string]$Part)
 
 $ErrorActionPreference = 'Stop'
-$source = "$PSScriptRoot/native/libgit2"
-$own = "$PSScriptRoot/native/git"
-$objects = "$PSScriptRoot/artifacts/objects/$Platform"
-$output = "$PSScriptRoot/artifacts/native/$Platform"
-if (-not [IO.File]::Exists("$source/COPYING")) { throw 'native/libgit2 is empty: git submodule update --init' }
+. "$PSScriptRoot/../common.ps1" ios
+$source = "$externals/libgit2"
+$own = "$PSScriptRoot/git"
+if (-not [IO.File]::Exists("$source/COPYING")) { throw 'externals/libgit2 is empty: git submodule update --init externals/libgit2' }
+
+if ($Part -ceq 'library') {
+    $output = "$artifacts/ios/lib"
+    Reset-Folder $output
+    & ($env:DOTNET ? $env:DOTNET : 'dotnet') build "$PSScriptRoot/LeXtudio.EmbeddedGit" -c Release --nologo '-v:q' "-p:PublicFolder=$output/"
+    if ($LASTEXITCODE -ne 0) { throw 'The library was not built.' }
+    $defines = @{ 'include/git2/version.h' = 'LIBGIT2_VERSION'; 'deps/zlib/zlib.h' = 'ZLIB_VERSION' }
+    $versions = @{}
+    foreach ($file in $defines.Keys) {
+        if ([IO.File]::ReadAllText("$source/$file") -cnotmatch "#define $($defines[$file])\s+`"([\d.]+)`"") { throw "$file does not tell its version." }
+        $versions[$defines[$file]] = $Matches[1]
+    }
+    $pcre = [IO.File]::ReadAllText("$source/deps/pcre2/pcre2.h")
+    $http = [IO.File]::ReadAllText("$source/deps/llhttp/llhttp.h")
+    if ($pcre -cnotmatch '(?s)#define PCRE2_MAJOR\s+(\d+).*?#define PCRE2_MINOR\s+(\d+)') { throw 'PCRE2 does not tell its version.' }
+    $versions['PCRE2'] = "$($Matches[1]).$($Matches[2])"
+    if ($http -cnotmatch '(?s)#define LLHTTP_VERSION_MAJOR (\d+).*?_MINOR (\d+).*?_PATCH (\d+)') { throw 'llhttp does not tell its version.' }
+    $versions['llhttp'] = "$($Matches[1]).$($Matches[2]).$($Matches[3])"
+    $texts = @{ 'COPYING' = "$source/COPYING" }  # It has the texts of what libgit2 brings with it, too.
+    $address = Get-SourceAddress 'libgit2'
+    Add-License 'libgit2' $versions['LIBGIT2_VERSION'] 'GPL-2.0-only WITH GCC-exception-2.0' $address $texts
+    Add-License 'LibXDiff' "of libgit2 $($versions['LIBGIT2_VERSION'])" 'LGPL-2.1-or-later' ($address.Replace('/tree/', '/blob/') + '/deps/xdiff/xdiff.h') $texts
+    Add-Component GIT 'https://github.com/libgit2/libgit2' "v$($versions['LIBGIT2_VERSION'])" 'embedded-git'
+    Add-Component GIT 'https://github.com/madler/zlib' "v$($versions['ZLIB_VERSION'])" 'embedded-git'
+    Add-Component GIT 'https://github.com/PCRE2Project/pcre2' "pcre2-$($versions['PCRE2'])" 'embedded-git'
+    Add-Component GIT 'https://github.com/nodejs/llhttp' "v$($versions['llhttp'])" 'embedded-git'
+    Show-Files $output
+    return
+}
+
+$objects = "$artifacts/objects/ios/$Part"
+$output = $Part -ceq 'ios-arm64' ? "$artifacts/ios/native" : "$artifacts/ios/tests/$Part"
 
 function Get-Text([string]$program, [string[]]$arguments) {
     $text = & $program @arguments
@@ -24,53 +55,12 @@ function Get-Text([string]$program, [string[]]$arguments) {
     return "$text".Trim()
 }
 
-<# The compiler lies in packs of the .NET SDK, and finds its parts through these variables. #>
-function Find-Emscripten {
-    $dotnet = $env:DOTNET ? $env:DOTNET : 'dotnet'
-    $version = Get-Text $dotnet --version
-    $line = @(& $dotnet --list-sdks).Where({ $_.StartsWith("$version [", 'Ordinal') }, 'First')
-    if (-not $line) { throw "$dotnet does not list its SDK $version" }
-    $packs = [IO.Path]::GetFullPath("$($line[0].Substring($version.Length + 2).TrimEnd(']'))/../packs")
-    $sdk = [IO.Directory]::GetDirectories($packs, 'Microsoft.NET.Runtime.Emscripten.*.Sdk.*') |
-        Sort-Object { [version]([IO.Path]::GetFileName($_) -creplace '^Microsoft\.NET\.Runtime\.Emscripten\.([\d.]+)\.Sdk\..*', '$1') } | Select-Object -Last 1
-    if (-not $sdk) { throw "$packs has no C compiler: dotnet workload install wasm-tools" }
-    $find = {
-        param([string]$part)
-        $pack = [IO.Path]::GetDirectoryName($sdk) + '/' + [IO.Path]::GetFileName($sdk).Replace('.Sdk.', ".$part.")
-        if (-not [IO.Directory]::Exists($pack)) { return $null }  # Linux uses its own Python.
-        $newest = [IO.Directory]::GetDirectories($pack) | Sort-Object { [IO.Directory]::GetLastWriteTimeUtc($_) } | Select-Object -Last 1
-        return "$newest/tools"
-    }
-    $program = $IsWindows ? '.exe' : ''
-    $tools = & $find Sdk
-    $env:DOTNET_EMSCRIPTEN_LLVM_ROOT = "$tools/bin"
-    $env:DOTNET_EMSCRIPTEN_BINARYEN_ROOT = $tools
-    $env:DOTNET_EMSCRIPTEN_NODE_JS = "$(& $find Node)/bin/node$program"
-    $env:EM_CONFIG = "$tools/emscripten/.emscripten"
-    $env:EM_CACHE = "$(& $find Cache)/emscripten/cache"
-    $env:EM_FROZEN_CACHE = '1'
-    $env:PYTHONUTF8 = '1'
-    $env:EM_WORKAROUND_PYTHON_BUG_34780 = '1'
-    if ($python = & $find Python) {
-        $env:EMSDK_PYTHON = $IsWindows ? "$python/python.exe" : "$python/bin/python3"
-        $env:PATH = [IO.Path]::GetDirectoryName($env:EMSDK_PYTHON) + [IO.Path]::PathSeparator + $env:PATH
-    }
-    return "$tools/emscripten/emcc" + ($IsWindows ? '.bat' : '')
-}
-
 # How to compile, and how to link all objects. Only embedded_git_run is visible: an application may have a zlib of its own.
-$system, $architecture = $Platform.Split('-')
+$system, $architecture = $Part.Split('-')
 $options = @('-Os', '-ffunction-sections', '-fdata-sections', '-fvisibility=hidden')
 $library = 'libembedded-git.so'
 $link = @('-shared', '-Wl,--gc-sections', "-Wl,--version-script=$own/exports.map", '-Wl,-z,max-page-size=16384', '-Wl,-soname,libembedded-git.so', '-Wl,-s')
 switch ($system) {
-    'browser' {
-        $compiler = Find-Emscripten
-        $options = @('-Os', '-fwasm-exceptions', '-msimd128', '-sSUPPORT_LONGJMP=wasm')
-        $library = 'program.js'
-        $link = @('-sMODULARIZE', '-sEXPORT_ES6', '-sENVIRONMENT=worker,node', '-sALLOW_MEMORY_GROWTH', '-sMAXIMUM_MEMORY=4GB', '-sINITIAL_MEMORY=32MB', '-sSTACK_SIZE=2MB',
-            '-sINVOKE_RUN=0', '-sFORCE_FILESYSTEM', '-sEXPORTED_RUNTIME_METHODS=FS,HEAPU8,callMain')
-    }
     'ios' {
         $compiler = Get-Text xcrun '--sdk', 'iphoneos', '--find', 'clang'
         $options += '-target', 'arm64-apple-ios15.0', '-isysroot', (Get-Text xcrun '--sdk', 'iphoneos', '--show-sdk-path')
@@ -81,11 +71,6 @@ switch ($system) {
         $options += '-target', 'arm64-apple-macos13.0', '-isysroot', (Get-Text xcrun '--show-sdk-path')
         $library = 'libembedded-git.dylib'
         $link = @('-dynamiclib', '-Wl,-dead_strip', '-Wl,-x', '-Wl,-exported_symbol,_embedded_git_run', '-install_name', '@rpath/libembedded-git.dylib')
-    }
-    'android' {
-        if (-not $env:ANDROID_NDK_HOME) { throw 'ANDROID_NDK_HOME is not set' }
-        $compiler = [IO.Directory]::GetDirectories("$env:ANDROID_NDK_HOME/toolchains/llvm/prebuilt")[0] + '/bin/clang'
-        $options += '-target', (($architecture -ceq 'x64' ? 'x86_64' : 'aarch64') + '-linux-android26'), '-fPIC'
     }
     'linux' {
         $compiler = $env:CC ? $env:CC : 'clang'
@@ -116,17 +101,15 @@ $groups = @(
            '-DHEAP_LIMIT=20000000', '-DMATCH_LIMIT=10000000', '-DMATCH_LIMIT_DEPTH=MATCH_LIMIT', '-DMAX_NAME_SIZE=128', '-DMAX_NAME_COUNT=10000' }
     @{ Files = "$own/*.c"; Options = '-Wall', '-Werror', '-Wincompatible-pointer-types'; IsOwn = $true }
 )
-foreach ($folder in $objects, $output) {
-    if ([IO.Directory]::Exists($folder)) { [IO.Directory]::Delete($folder, $true) }
-    [void][IO.Directory]::CreateDirectory($folder)
-}
+Reset-Folder $objects
+Reset-Folder $output
 $work = foreach ($group in $groups) {
     foreach ($file in (Get-ChildItem $group.Files).Where({ $_.Name -cne 'pcre2_fuzzsupport.c' })) {
         @{ File = $file.FullName; Options = $group.IsOwn ? $group.Options : @($group.Options) + '-w'
-           Object = "$objects/" + $file.FullName.Substring($PSScriptRoot.Length + 1).Replace('\', '/').Replace('/', '-') + '.o' }
+           Object = "$objects/" + [IO.Path]::GetRelativePath("$PSScriptRoot/..", $file.FullName).Replace('\', '/').Replace('/', '-') + '.o' }
     }
 }
-"> $($work.Count) files for $Platform"
+"> $($work.Count) files for $Part"
 $failed = @($work | ForEach-Object -ThrottleLimit ([Math]::Max(2, [Environment]::ProcessorCount / 2)) -Parallel {
     $options, $includes = $using:options, $using:includes
     $says = & $using:compiler -c $_.File -o $_.Object @options @($_.Options) @includes 2>&1
@@ -146,4 +129,4 @@ if ($system -ceq 'ios') {
 }
 else { & $compiler @options "@$list" -o "$output/$library" @link }
 if ($LASTEXITCODE -ne 0) { throw 'git was not linked.' }
-foreach ($file in [IO.Directory]::GetFiles($output)) { '{0}: {1:0} KB' -f [IO.Path]::GetFileName($file), ([IO.FileInfo]::new($file).Length / 1KB) }
+Show-Files $output

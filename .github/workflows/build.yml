@@ -79,9 +79,90 @@ jobs:
           if-no-files-found: error
           retention-days: 7
 
+  # The git of the iPad version. Linux compiles all but Apple's parts.
+  ios:
+    name: ios (${{ matrix.id }})
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 30
+    strategy:
+      matrix:
+        include:
+          - { id: x64, runner: ubuntu-latest, parts: 'library win-x64 win-arm64 linux-x64' }
+          - { id: arm64, runner: ubuntu-24.04-arm, parts: linux-arm64 }
+    steps:
+      - uses: actions/checkout@v7
+      - if: matrix.id == 'x64'
+        uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - if: matrix.id == 'x64'
+        run: |
+          file=llvm-mingw-20261215-ucrt-ubuntu-22.04-x86_64
+          curl -fsSLo mingw.tar.xz "https://github.com/mstorsjo/llvm-mingw/releases/download/20261215/$file.tar.xz"
+          echo "7f4e94c4c3a22644d55d161c15c3c0cb4aae2373a83af87e460bb8c0af7058be  mingw.tar.xz" | sha256sum -c
+          mkdir -p "$RUNNER_TEMP/mingw" && tar xf mingw.tar.xz -C "$RUNNER_TEMP/mingw" --strip-components 1
+          echo "LLVM_MINGW=$RUNNER_TEMP/mingw" >> "$GITHUB_ENV"
+      - run: git submodule update --init --depth 1 externals/libgit2
+      - run: for part in ${{ matrix.parts }}; do pwsh ./ios/build.ps1 $part; done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios-${{ matrix.id }}
+          path: artifacts/ios
+          if-no-files-found: error
+          retention-days: 7
+      - if: matrix.id == 'x64'
+        uses: actions/upload-artifact@v7
+        with:
+          name: components-ios
+          path: artifacts/components
+          if-no-files-found: error
+          retention-days: 7
+
+  # These runners are scarce: only when a complete package is wanted.
+  ios-apple:
+    name: ios (apple)
+    if: github.event_name == 'workflow_dispatch' || github.ref_type == 'tag'
+    runs-on: macos-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - run: git submodule update --init --depth 1 externals/libgit2
+      - run: for part in osx-arm64 ios-arm64; do pwsh ./ios/build.ps1 $part; done
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ios-apple
+          path: artifacts/ios
+          if-no-files-found: error
+          retention-days: 7
+
+  ios-tests:
+    name: ios tests (${{ matrix.rid }})
+    needs: ios
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { rid: linux-x64, runner: ubuntu-latest }
+          - { rid: linux-arm64, runner: ubuntu-24.04-arm }
+          - { rid: win-x64, runner: windows-latest }
+          - { rid: win-arm64, runner: windows-11-arm }
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: ios-*
+          path: artifacts/ios
+          merge-multiple: true
+      - run: dotnet test --project ios/tests
+
   # On its own, since a new entry in the database says nothing about the build.
   vulnerabilities:
-    needs: [browser, android]
+    needs: [browser, android, ios]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -95,7 +176,8 @@ jobs:
         run: ./check-vulnerabilities.ps1
 
   package:
-    needs: [browser, android]
+    needs: [browser, android, ios, ios-tests, ios-apple]
+    if: ${{ !cancelled() && !contains(needs.*.result, 'failure') }}
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -111,12 +193,18 @@ jobs:
         with:
           name: android
           path: artifacts/android
+      - if: needs.ios-apple.result == 'success'
+        uses: actions/download-artifact@v8
+        with:
+          pattern: ios-*
+          path: artifacts/ios
+          merge-multiple: true
       - shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $ErrorActionPreference = 'Stop'
           ./package/tests/run.ps1
-          ./package/pack.ps1 -Allow ios
+          ./package/pack.ps1 ${{ needs.ios-apple.result != 'success' && '-Allow ios' || '' }}
       - uses: actions/upload-artifact@v7
         with:
           name: LeXtudio.CommandTools

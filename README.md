@@ -10,7 +10,7 @@ The commands are not written anew. They come from open-source projects; what is 
 |---|---|---|---|
 | Browser (WebAssembly) | [`web/`](web/README.md) | [uutils](https://github.com/uutils): coreutils, grep, findutils, sed, diffutils; [git](https://git-scm.com) | being set up |
 | Android | [`android/`](android/README.md) | git, [ripgrep](https://github.com/BurntSushi/ripgrep), [jq](https://github.com/jqlang/jq), [curl](https://curl.se), beside the commands that the system has | being set up |
-| iPad | `ios/` | git by [libgit2](https://libgit2.org) | planned |
+| iPad | [`ios/`](ios/README.md) | git by [libgit2](https://libgit2.org) | being set up |
 
 `package/` makes the package `LeXtudio.CommandTools` of what the platforms have built, and checks what may be in it. It is not published yet. Until then git is in
 [web-git](https://github.com/lextudio/web-git), [android-git](https://github.com/lextudio/android-git) and [embedded-git](https://github.com/lextudio/embedded-git), whose

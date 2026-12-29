@@ -1,8 +1,0 @@
-artifacts/
-bin/
-obj/
-tmp/
-.vs/
-.vscode/
-*.user
-.DS_Store

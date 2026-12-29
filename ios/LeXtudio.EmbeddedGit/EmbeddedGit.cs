@@ -13,7 +13,15 @@ public static unsafe partial class EmbeddedGit
 	static readonly Lock isRunning = new();
 
 	static EmbeddedGit() => NativeLibrary.SetDllImportResolver(typeof(EmbeddedGit).Assembly, static (name, assembly, path) =>
-		name == Library && OperatingSystem.IsIOS() ? NativeLibrary.GetMainProgramHandle() : NativeLibrary.Load(name, assembly, path));
+		OperatingSystem.IsIOS() ? NativeLibrary.GetMainProgramHandle()
+		: NativeLibrary.TryLoad(name, assembly, path, out nint library) ? library : NativeLibrary.Load(GetPathForTests()));
+
+	/// <summary>Where the package puts the library of a desktop, beside those of the others.</summary>
+	static string GetPathForTests()
+	{
+		var (system, file) = OperatingSystem.IsWindows() ? ("win", $"{Library}.dll") : OperatingSystem.IsMacOS() ? ("osx", $"lib{Library}.dylib") : ("linux", $"lib{Library}.so");
+		return Path.Combine(AppContext.BaseDirectory, "runtimes", $"{system}-{RuntimeInformation.ProcessArchitecture.ToString().ToLowerInvariant()}", "native", file);
+	}
 
 	[StructLayout(LayoutKind.Sequential)]
 	struct NativeHost

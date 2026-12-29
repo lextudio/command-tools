@@ -9,6 +9,9 @@ $Artifacts = [IO.Path]::GetFullPath($Artifacts)
 $project = "$PSScriptRoot/LeXtudio.CommandTools.csproj"
 $notices = 'THIRD-PARTY-NOTICES/*'
 
+$embeddedGitForTests = 'tests/win-x64/embedded-git.dll', 'tests/win-arm64/embedded-git.dll', 'tests/osx-arm64/libembedded-git.dylib', 'tests/linux-x64/libembedded-git.so',
+    'tests/linux-arm64/libembedded-git.so'
+
 # What a platform must have, and all that it may have beside its licenses.
 $platforms = [ordered]@{
     browser = @{
@@ -20,11 +23,11 @@ $platforms = [ordered]@{
         Wanted = @('git', 'git-remote-http', 'git-sh-i18n--envsubst', 'curl', 'jq', 'rg').ForEach({ "lib/arm64-v8a/lib$_.so" }) + 'git-core/git-sh-setup'
         Allowed = 'lib/arm64-v8a/*.so', 'git-core/*'
     }
-    # Nothing under the GPL may get into an application for iOS. libgit2 has an exception for programs that are linked with it.
+    # Nothing under the GPL may get into an application for iOS. libgit2 has an exception for programs that are linked with it. LibXDiff is a part of it, under the LGPL.
     ios = @{
-        Wanted = 'lib/LeXtudio.EmbeddedGit.dll', 'native/libembedded-git.a'
-        Allowed = 'lib/LeXtudio.EmbeddedGit.dll', 'lib/LeXtudio.EmbeddedGit.xml', 'lib/LeXtudio.EmbeddedGit.pdb', 'native/libembedded-git.a'
-        MayHaveGpl = @('libgit2')
+        Wanted = @('lib/LeXtudio.EmbeddedGit.dll', 'native/libembedded-git.a') + $embeddedGitForTests
+        Allowed = @('lib/LeXtudio.EmbeddedGit.dll', 'lib/LeXtudio.EmbeddedGit.xml', 'lib/LeXtudio.EmbeddedGit.pdb', 'native/libembedded-git.a') + $embeddedGitForTests
+        MayHaveGpl = 'libgit2', 'LibXDiff'
     }
 }
 

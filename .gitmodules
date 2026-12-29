@@ -53,3 +53,8 @@
 	url = https://github.com/lextudio/ripgrep.git
 	branch = opendevelop
 	shallow = true
+[submodule "libgit2"]
+	path = externals/libgit2
+	url = https://github.com/lextudio/libgit2.git
+	branch = opendevelop
+	shallow = true

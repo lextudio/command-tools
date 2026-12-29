@@ -7,17 +7,23 @@
   </PropertyGroup>
   <PropertyGroup Condition="'$(CommandToolsPlatform)' != ''">
     <CommandToolsFolder>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '$(CommandToolsPlatform)'))</CommandToolsFolder>
+    <!-- For tests on a desktop: the assembly for iOS, with git as a library for each desktop. -->
+    <CommandToolsFolder Condition="'$(CommandToolsPlatform)' == 'ios-tests'">$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', 'ios'))</CommandToolsFolder>
   </PropertyGroup>
   <ItemGroup Condition="'$(CommandToolsPlatform)' == 'android' and '$(TargetPlatformIdentifier)' == 'android'">
     <AndroidNativeLibrary Include="$(CommandToolsFolder)lib/arm64-v8a/*.so" Abi="arm64-v8a" />
   </ItemGroup>
-  <ItemGroup Condition="'$(CommandToolsPlatform)' == 'ios'">
+  <ItemGroup Condition="'$(CommandToolsPlatform)' == 'ios' or '$(CommandToolsPlatform)' == 'ios-tests'">
     <Reference Include="LeXtudio.EmbeddedGit" HintPath="$(CommandToolsFolder)lib/LeXtudio.EmbeddedGit.dll" />
   </ItemGroup>
   <!-- On iOS git becomes part of the application. Nothing in the application calls it, so the linker is told what to keep. -->
   <ItemGroup Condition="'$(CommandToolsPlatform)' == 'ios' and '$(RuntimeIdentifier)' == 'ios-arm64'">
     <NativeReference Include="$(CommandToolsFolder)native/libembedded-git.a" Kind="Static" />
     <ReferenceNativeSymbol Include="embedded_git_run" SymbolType="Function" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(CommandToolsPlatform)' == 'ios-tests'">
+    <EmbeddedGitLibrary Include="$(CommandToolsFolder)tests/**" />
+    <None Include="@(EmbeddedGitLibrary)" Link="runtimes/%(RecursiveDir)native/%(Filename)%(Extension)" CopyToOutputDirectory="PreserveNewest" Visible="false" />
   </ItemGroup>
   <Target Name="CheckCommandToolsPlatform" BeforeTargets="ResolveReferences" Condition="'$(CommandToolsPlatform)' != '' and !Exists('$(CommandToolsFolder)licenses.json')">
     <Error Text="LeXtudio.CommandTools has nothing for the platform '$(CommandToolsPlatform)'." />

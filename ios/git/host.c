@@ -1,4 +1,4 @@
-// Whoever runs a command: a page, through Module.host, or a program, through embedded_git_run.
+// Whoever runs a command, through embedded_git_run.
 #include "git.h"
 #include <stdarg.h>
 #include <stdlib.h>
@@ -9,34 +9,6 @@
 #undef strdup
 #undef free
 
-#ifdef __EMSCRIPTEN__
-#include <emscripten.h>
-
-/*
- * Module.host = {
- *   write(isError, bytes), isTerminal(), progress(name, phase, done, total, bytes), open(method, address, body), read(into), reason(), input(into)
- * }, as in embedded_git.h. The page has set the folder of the process. Its home is /home.
- */
-EM_JS(void, host_write, (int is_error, const char *text, size_t length), { Module.host.write(is_error, HEAPU8.slice(text, text + length)); });
-EM_JS(int, host_is_terminal, (void), { return Module.host.isTerminal(); });
-EM_JS(void, host_progress, (const char *name, const char *phase, double done, double total, double bytes), {
-	Module.host.progress(UTF8ToString(name), UTF8ToString(phase), done, total, bytes);
-});
-EM_JS(int, host_open, (const char *method, const char *address, const void *body, size_t length), {
-	return Module.host.open(UTF8ToString(method), UTF8ToString(address), HEAPU8.slice(body, body + length));
-});
-EM_JS(int, host_read, (void *into, size_t length), { return Module.host.read(HEAPU8.subarray(into, into + length)); });
-EM_JS(void, host_reason, (char *into, size_t length), { stringToUTF8(Module.host.reason(), into, length); });
-EM_JS(int, host_input, (void *into, size_t length), { return Module.host.input ? Module.host.input(HEAPU8.subarray(into, into + length)) : 0; });
-int host_is_cancelled(void) { return 0; } // The page ends the worker.
-
-int main(int argc, char **argv)
-{
-	char folder[4096];
-	return getcwd(folder, sizeof folder) ? run_command(folder, "/home", host_is_terminal(), argc - 1, argv + 1) : 128;
-}
-
-#else
 static const embedded_git_host *host;
 
 void host_write(int is_error, const char *text, size_t length) { host->write(host->state, is_error, text, length); }
@@ -60,7 +32,6 @@ int embedded_git_run(const char *folder, const char *home, int is_terminal, int 
 	host = NULL;
 	return code;
 }
-#endif
 
 char *read_input(size_t *length)
 {
