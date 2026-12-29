@@ -58,3 +58,8 @@
 	url = https://github.com/lextudio/libgit2.git
 	branch = opendevelop
 	shallow = true
+[submodule "got"]
+	path = externals/got
+	url = https://github.com/lextudio/got.git
+	branch = opendevelop
+	shallow = true

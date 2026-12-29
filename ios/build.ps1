@@ -1,5 +1,6 @@
 #!/usr/bin/env pwsh
-# Makes the git of the iPad version: libgit2 (externals/libgit2, unchanged, without its deps/xdiff), ios/diff in its place, and the program in ios/git.
+# Makes the git of the iPad version: libgit2 (externals/libgit2, unchanged, without its deps/xdiff), ios/diff with libdiff of externals/got in its place,
+# and the program in ios/git.
 #
 #   build.ps1 <part>    # into artifacts/ios
 #
@@ -38,10 +39,10 @@ if ($Part -ceq 'library') {
     $texts = @{ 'COPYING' = "$source/COPYING" }  # It has the texts of what libgit2 brings with it, too.
     $address = Get-SourceAddress 'libgit2'
     Add-License 'libgit2' $versions['LIBGIT2_VERSION'] 'GPL-2.0-only WITH GCC-exception-2.0' $address $texts
-    $got = [IO.File]::ReadAllText("$diff/libdiff/README.md")
-    if ($got -cnotmatch '(?s)`([0-9a-f]{64})`.*?after ([\d.]+)\)') { throw 'libdiff does not tell its version.' }
-    $gotVersion = $Matches[2]
-    Add-License 'libdiff' "$gotVersion of Game of Trees" 'ISC' "https://github.com/gameoftrees/got/tree/$($Matches[1])" @{ 'LICENSE' = "$diff/libdiff/LICENSE" }
+    # The last release before the commit, for which the known vulnerabilities are looked up.
+    if ([IO.File]::ReadAllText("$externals/got/CHANGES") -cnotmatch '^\* got ([\d.]+);') { throw 'externals/got does not tell its version.' }
+    $gotVersion = $Matches[1]
+    Add-License 'libdiff' "$gotVersion of Game of Trees, with later changes" 'ISC' (Get-SourceAddress 'got') @{ 'LICENSE' = "$diff/libdiff/LICENSE" }
     Add-Component GIT 'https://github.com/libgit2/libgit2' "v$($versions['LIBGIT2_VERSION'])" 'embedded-git'
     Add-Component GIT 'https://github.com/madler/zlib' "v$($versions['ZLIB_VERSION'])" 'embedded-git'
     Add-Component GIT 'https://github.com/PCRE2Project/pcre2' "pcre2-$($versions['PCRE2'])" 'embedded-git'
@@ -93,6 +94,7 @@ $options += '-D_GNU_SOURCE', '-Wno-incompatible-pointer-types', '-DPCRE2_STATIC'
 # libgit2 has a process.h of its own, which the system's headers must not get for <process.h>.
 $includes = @("-I$own", "-I$source/include", '-iquote', "$source/src/util", '-iquote', "$source/src/libgit2") + @('pcre2', 'zlib', 'llhttp').ForEach({ "-I$source/deps/$_" }) + "-I$diff"
 $systemFiles = $system -ceq 'win' ? 'win32' : 'unix'
+$got = "$objects/got"
 # The switches are those of libgit2's CMake files.
 $groups = @(
     @{ Files = "$source/src/libgit2/*.c", "$source/src/libgit2/streams/*.c", "$source/src/libgit2/transports/*.c", "$source/src/util/*.c", "$source/src/util/allocators/*.c", "$source/src/util/$systemFiles/*.c"
@@ -100,8 +102,8 @@ $groups = @(
     @{ Files = "$source/src/util/hash/builtin.c", "$source/src/util/hash/collisiondetect.c", "$source/src/util/hash/rfc6234/*.c", "$source/src/util/hash/sha1dc/*.c"
        Options = '-DSHA1DC_NO_STANDARD_INCLUDES=1', '-DSHA1DC_CUSTOM_INCLUDE_SHA1_C="git2_util.h"', '-DSHA1DC_CUSTOM_INCLUDE_UBC_CHECK_C="git2_util.h"' }
     @{ Files = "$source/deps/llhttp/*.c"; Options = @() }
-    @{ Files = "$diff/libdiff/*.c"; Options = "-I$diff/libdiff", '-include', "$diff/libdiff/compat.h" }
-    @{ Files = "$diff/*.c"; Options = "-I$diff/libdiff", '-Wall', '-Werror'; IsOwn = $true }
+    @{ Files = @('main', 'myers', 'patience').ForEach({ "$got/lib/diff_$_.c" }); Options = "-I$diff/libdiff", '-idirafter', "$got/lib", '-include', "$diff/libdiff/compat.h" }
+    @{ Files = "$diff/*.c"; Options = '-idirafter', "$got/lib", '-Wall', '-Werror'; IsOwn = $true }
     @{ Files = "$source/deps/zlib/*.c"; Options = @('-DNO_VIZ', '-DSTDC', '-DNO_GZIP') + ($system -ceq 'win' ? @() : @('-DHAVE_SYS_TYPES_H', '-DHAVE_STDINT_H', '-DHAVE_STDDEF_H', '-DHAVE_UNISTD_H')) }
     @{ Files = "$source/deps/pcre2/*.c"
        Options = '-DPCRE2_CODE_UNIT_WIDTH=8', '-DSUPPORT_PCRE2_8', '-DSUPPORT_UNICODE', '-DNEWLINE_DEFAULT=2', '-DLINK_SIZE=2', '-DMAX_VARLOOKBEHIND=255', '-DPARENS_NEST_LIMIT=250',
@@ -110,6 +112,7 @@ $groups = @(
 )
 Reset-Folder $objects
 Reset-Folder $output
+Copy-Source 'got' $got
 $work = foreach ($group in $groups) {
     foreach ($file in (Get-ChildItem $group.Files).Where({ $_.Name -cne 'pcre2_fuzzsupport.c' })) {
         @{ File = $file.FullName; Options = $group.IsOwn ? $group.Options : @($group.Options) + '-w'

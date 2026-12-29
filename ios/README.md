@@ -47,5 +47,6 @@ What is written here has the MIT license. libgit2 has the
 [GPL 2 with a linking exception](https://github.com/libgit2/libgit2/blob/main/COPYING), which allows unlimited use of the compiled library in other programs.
 One part of libgit2 is not used: LibXDiff in `deps/xdiff`, which compares and merges texts. Its files have the LGPL 2.1 or later, and libgit2's COPYING
 [does not mention that](https://github.com/libgit2/libgit2/issues/7104), so the exception does not cover it. `diff/` is there in its place: libdiff of
-[Game of Trees](https://gameoftrees.org), which has the ISC license, finds the lines that stay, and the hunks and the merge are written here, from git's
-documentation and from what git answers. Nothing of it was taken from LibXDiff or from git, and changes to it must keep to that.
+[Game of Trees](https://gameoftrees.org) (three files of `externals/got/lib`), which has the ISC license, finds the lines that stay, and the hunks and the
+merge are written here, from git's documentation and from what git answers. Nothing of it was taken from LibXDiff or from git, and changes to it must keep
+to that. `diff/libdiff` has what OpenBSD offers and other systems do not, and the license of libdiff from the top of its files.

@@ -102,7 +102,7 @@ jobs:
           echo "7f4e94c4c3a22644d55d161c15c3c0cb4aae2373a83af87e460bb8c0af7058be  mingw.tar.xz" | sha256sum -c
           mkdir -p "$RUNNER_TEMP/mingw" && tar xf mingw.tar.xz -C "$RUNNER_TEMP/mingw" --strip-components 1
           echo "LLVM_MINGW=$RUNNER_TEMP/mingw" >> "$GITHUB_ENV"
-      - run: git submodule update --init --depth 1 externals/libgit2
+      - run: git submodule update --init --depth 1 externals/libgit2 externals/got
       - run: for part in ${{ matrix.parts }}; do pwsh ./ios/build.ps1 $part; done
       - uses: actions/upload-artifact@v7
         with:
@@ -126,7 +126,7 @@ jobs:
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@v7
-      - run: git submodule update --init --depth 1 externals/libgit2
+      - run: git submodule update --init --depth 1 externals/libgit2 externals/got
       - run: for part in osx-arm64 ios-arm64; do pwsh ./ios/build.ps1 $part; done
       - uses: actions/upload-artifact@v7
         with:
