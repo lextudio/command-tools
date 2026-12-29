@@ -1,0 +1,43 @@
+name: Build
+
+# A tag also publishes the package, and a release with the sources that the GPL asks for.
+on:
+  push:
+    branches: [master]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: android-arm64
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: write
+      packages: write
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - shell: pwsh
+        run: |
+          $env:ANDROID_NDK_HOME = $env:ANDROID_NDK_LATEST_HOME ? $env:ANDROID_NDK_LATEST_HOME : $env:ANDROID_NDK_HOME
+          ./build.ps1
+          ./pack.ps1 -Tag '${{ github.ref_type == 'tag' && github.ref_name || '' }}'
+      - uses: actions/upload-artifact@v7
+        with:
+          name: package
+          path: artifacts/packages
+          if-no-files-found: error
+          retention-days: 7
+      - if: github.ref_type == 'tag'
+        run: |
+          gh release create "$GITHUB_REF_NAME" --verify-tag --title "$GITHUB_REF_NAME" --notes "The sources of the programs in the package LeXtudio.AndroidGit." artifacts/downloads/*
+          dotnet nuget push 'artifacts/packages/*.nupkg' --source https://nuget.pkg.github.com/lextudio/index.json --api-key "$GH_TOKEN" --skip-duplicate
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

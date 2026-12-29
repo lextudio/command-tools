@@ -1,0 +1,17 @@
+{
+  "git": {
+    "version": "2.98.0",
+    "address": "https://mirrors.kernel.org/pub/software/scm/git/git-2.98.0.tar.xz",
+    "sha256": "e47d8a27b093a7f1c3bb7dd0b11af9a9f187b14b62349033f45e7e3c7ad15725"
+  },
+  "curl": {
+    "version": "8.24.0",
+    "address": "https://github.com/curl/curl/releases/download/curl-8_24_0/curl-8.24.0.tar.xz",
+    "sha256": "fc2186817a3966cc99567da5d7284bcd5ed0538d654a634f666ebeeeebe4b174"
+  },
+  "mbedtls": {
+    "version": "4.1.2",
+    "address": "https://github.com/Mbed-TLS/mbedtls/releases/download/mbedtls-4.1.2/mbedtls-4.1.2.tar.bz2",
+    "sha256": "392215e5e4846df04e2f4c4516079303bd73edde837d8f3e68fb4d4d7ddf0126"
+  }
+}
