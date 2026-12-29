@@ -49,9 +49,39 @@ jobs:
       - run: node web/tests/commands.mjs
         if: ${{ !cancelled() }}
 
+  android:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v7
+      - shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $ErrorActionPreference = 'Stop'
+          git submodule update --init --depth 1 externals/git externals/curl externals/ripgrep
+          git submodule update --init --depth 1 --recursive externals/mbedtls externals/jq
+          sudo apt-get update -q
+          sudo apt-get install -q -y autoconf automake libtool python3-jinja2 python3-jsonschema
+          $env:ANDROID_NDK_HOME = $env:ANDROID_NDK_LATEST_HOME ? $env:ANDROID_NDK_LATEST_HOME : $env:ANDROID_NDK_HOME
+          . ./rust.ps1
+          rustup toolchain install $rustVersion --profile minimal --target aarch64-linux-android
+          ./android/build.ps1
+      - uses: actions/upload-artifact@v7
+        with:
+          name: android
+          path: artifacts/android
+          if-no-files-found: error
+          retention-days: 7
+      - uses: actions/upload-artifact@v7
+        with:
+          name: components-android
+          path: artifacts/components
+          if-no-files-found: error
+          retention-days: 7
+
   # On its own, since a new entry in the database says nothing about the build.
   vulnerabilities:
-    needs: browser
+    needs: [browser, android]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -65,7 +95,7 @@ jobs:
         run: ./check-vulnerabilities.ps1
 
   package:
-    needs: browser
+    needs: [browser, android]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -77,12 +107,16 @@ jobs:
         with:
           name: browser
           path: artifacts/browser
+      - uses: actions/download-artifact@v8
+        with:
+          name: android
+          path: artifacts/android
       - shell: pwsh
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $ErrorActionPreference = 'Stop'
           ./package/tests/run.ps1
-          ./package/pack.ps1 -Allow android,ios
+          ./package/pack.ps1 -Allow ios
       - uses: actions/upload-artifact@v7
         with:
           name: LeXtudio.CommandTools

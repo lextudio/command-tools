@@ -1,7 +1,7 @@
 #!/system/bin/sh
-# Checks git in an application on a device: run this in the application, for example in its terminal, with the variables of README.md set.
+# Checks the programs in an application on a device: run this in the application, for example in its terminal, with the variables of README.md set.
 # Works in a folder of its own below TMPDIR and needs the network.
-cd "${TMPDIR:?}" && rm -rf git-test && mkdir git-test && cd git-test || exit 1
+cd "${TMPDIR:?}" && rm -rf command-test && mkdir command-test && cd command-test || exit 1
 export HOME=$PWD GIT_TERMINAL_PROMPT=0
 failed=0
 
@@ -17,7 +17,14 @@ says() {
 	case $said in *"$text"*) echo "ok    $what" ;; *) echo "FAIL  $what"; echo "$said" | tail -5; failed=$((failed + 1)) ;; esac
 }
 
-git --version
+jq --version; rg --version; curl --version; git --version
+says "jq reads a field" two sh -c "echo '{\"a\": [\"one\", \"two\"]}' | jq -r .a[1]"
+says "jq has regular expressions" b sh -c "echo '\"abc\"' | jq -r '[match(\"b\").string][0]'"
+mkdir search && echo needle >search/file.txt && echo needle >search/other.txt && echo other.txt >search/.ignore
+says "rg finds a text" "file.txt:1:needle" rg -n needle search
+says "rg leaves out what is ignored" none sh -c "rg -l needle search | grep other || echo none"
+says "curl gets a page" "HTTP/" curl -sSI https://github.com
+says "curl refuses a wrong certificate" "curl: (60)" curl -sSI https://wrong.host.badssl.com
 check 'configuration' git config --global user.name Ada
 check 'configuration' git config --global user.email ada@example.com
 check 'clone with a submodule' git clone --quiet --recurse-submodules https://github.com/lextudio/DotUninstall work
@@ -55,6 +62,6 @@ printf '#!/bin/sh\nexit 1\n' >.git/hooks/pre-commit
 says 'a hook refuses' 'refused' sh -c 'git commit --allow-empty -m No || echo refused'
 printf '#!/usr/bin/env node\n' >.git/hooks/pre-commit
 says 'a hook for another program fails' 'cannot exec' git commit --allow-empty -m No
-cd "$TMPDIR" && rm -rf git-test
+cd "$TMPDIR" && rm -rf command-test
 echo "$failed failed"
 exit $((failed > 0))

@@ -9,7 +9,7 @@ The commands are not written anew. They come from open-source projects; what is 
 | Platform | Folder | Commands from | State |
 |---|---|---|---|
 | Browser (WebAssembly) | [`web/`](web/README.md) | [uutils](https://github.com/uutils): coreutils, grep, findutils, sed, diffutils; [git](https://git-scm.com) | being set up |
-| Android | `android/` | git, [ripgrep](https://github.com/BurntSushi/ripgrep), [jq](https://github.com/jqlang/jq), [curl](https://curl.se), beside the commands that the system has | planned |
+| Android | [`android/`](android/README.md) | git, [ripgrep](https://github.com/BurntSushi/ripgrep), [jq](https://github.com/jqlang/jq), [curl](https://curl.se), beside the commands that the system has | being set up |
 | iPad | `ios/` | git by [libgit2](https://libgit2.org) | planned |
 
 `package/` makes the package `LeXtudio.CommandTools` of what the platforms have built, and checks what may be in it. It is not published yet. Until then git is in

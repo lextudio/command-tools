@@ -5,7 +5,7 @@ The usual commands of a shell, and git, for places where no program is installed
 | Folder | Content | State |
 |---|---|---|
 | `browser/` | coreutils, `grep`, `find`, `sed`, `diff` and `cmp` of [uutils](https://github.com/uutils), and [git](https://git-scm.com), as WebAssembly for a worker | there |
-| `android/` | git, curl, ripgrep and jq as programs | planned |
+| `android/` | [git](https://git-scm.com), [curl](https://curl.se), [ripgrep](https://github.com/BurntSushi/ripgrep) and [jq](https://jqlang.org) as programs for 64-bit ARM | there |
 | `ios/` | a git that runs in the application, on libgit2 | planned |
 
 Nothing is copied into a project by itself. In a project of a platform, `$(CommandToolsFolder)` is that platform's folder; a library for all platforms sets
@@ -20,6 +20,6 @@ Nothing is copied into a project by itself. In a project of a platform, `$(Comma
 </Target>
 ```
 
-How the files are used is described [in the repository](https://github.com/lextudio/command-tools): [browser](https://github.com/lextudio/command-tools/blob/master/web/README.md).
+How the files are used is described [in the repository](https://github.com/lextudio/command-tools): [browser](https://github.com/lextudio/command-tools/blob/master/web/README.md), [Android](https://github.com/lextudio/command-tools/blob/master/android/README.md).
 
 Each part has its own license: see `LICENSES.md`. `licenses.json` and `THIRD-PARTY-NOTICES` in the folder of a platform have the details.

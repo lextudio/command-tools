@@ -5,6 +5,9 @@ sources, and `THIRD-PARTY-NOTICES` beside it has the texts. Who passes on the fi
 
 - What LeXtudio wrote (scripts, the worker, the layer for WASI) has the MIT license, see `LICENSE`. The one exception is `browser/git/git.js`, which is a part of git's program.
 - `browser/git/` is git, under the GNU General Public License, version 2.
+- In `android/` the programs of git (`libgit*.so`) and `git-core/` have the same license as git. curl and Mbed TLS are compiled into `libgit-remote-http.so`; Mbed TLS is
+  used there under the GPL, version 2 or later.
+- curl has the curl license, jq the MIT license with parts under others, and ripgrep the Unlicense or the MIT license.
 - The commands of uutils have the MIT license, and the packages compiled into them permissive ones.
 
 ## Sources

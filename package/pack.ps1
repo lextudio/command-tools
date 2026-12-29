@@ -16,7 +16,10 @@ $platforms = [ordered]@{
             (Get-Content "$PSScriptRoot/../web/commands.json" -Raw | ConvertFrom-Json).PSObject.Properties.Name
         Allowed = '*.js', '*.wasm', 'commands.json'
     }
-    android = @{ Wanted = 'lib/arm64-v8a/libgit.so', 'git-core/git-sh-setup'; Allowed = 'lib/arm64-v8a/*.so', 'git-core/*' }
+    android = @{
+        Wanted = @('git', 'git-remote-http', 'git-sh-i18n--envsubst', 'curl', 'jq', 'rg').ForEach({ "lib/arm64-v8a/lib$_.so" }) + 'git-core/git-sh-setup'
+        Allowed = 'lib/arm64-v8a/*.so', 'git-core/*'
+    }
     # Nothing under the GPL may get into an application for iOS. libgit2 has an exception for programs that are linked with it.
     ios = @{
         Wanted = 'lib/LeXtudio.EmbeddedGit.dll', 'native/libembedded-git.a'

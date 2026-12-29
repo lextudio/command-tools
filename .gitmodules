@@ -33,3 +33,23 @@
 	url = https://github.com/lextudio/zlib.git
 	branch = opendevelop
 	shallow = true
+[submodule "curl"]
+	path = externals/curl
+	url = https://github.com/lextudio/curl.git
+	branch = opendevelop
+	shallow = true
+[submodule "mbedtls"]
+	path = externals/mbedtls
+	url = https://github.com/lextudio/mbedtls.git
+	branch = opendevelop
+	shallow = true
+[submodule "jq"]
+	path = externals/jq
+	url = https://github.com/lextudio/jq.git
+	branch = opendevelop
+	shallow = true
+[submodule "ripgrep"]
+	path = externals/ripgrep
+	url = https://github.com/lextudio/ripgrep.git
+	branch = opendevelop
+	shallow = true

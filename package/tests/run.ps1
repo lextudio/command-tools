@@ -22,7 +22,7 @@ function Reset-Files {
     Write-File 'ios/lib/LeXtudio.EmbeddedGit.dll'
     Write-File 'ios/native/libembedded-git.a'
     Write-Licenses ios libgit2 'GPL-2.0-only WITH GCC-exception-2.0'
-    Write-File 'android/lib/arm64-v8a/libgit.so'
+    foreach ($name in 'git', 'git-remote-http', 'git-sh-i18n--envsubst', 'curl', 'jq', 'rg') { Write-File "android/lib/arm64-v8a/lib$name.so" }
     Write-File 'android/git-core/git-sh-setup'
     Write-Licenses android git 'GPL-2.0-only'
 }
@@ -40,6 +40,7 @@ function Test-Value([string]$name, [string]$value, [string]$expected) {
 try {
     Test-Case 'all is there' { } ''
     Test-Case 'a program is missing' { [IO.File]::Delete("$root/browser/sed.wasm") } 'browser lacks sed.wasm.'
+    Test-Case 'a program for Android is missing' { [IO.File]::Delete("$root/android/lib/arm64-v8a/librg.so") } 'android lacks lib/arm64-v8a/librg.so.'
     Test-Case 'a platform is missing' { [IO.Directory]::Delete("$root/ios", $true) } '* has no ios.'
     Test-Case 'git under the GPL for iOS' { Write-Licenses ios git 'GPL-2.0-only' } 'ios must not have git: GPL-2.0-only.'
     Test-Case 'a program of git for iOS' { Write-File 'ios/native/libgit.a' } 'ios/native/libgit.a does not belong*'
@@ -56,9 +57,9 @@ try {
         @{ Name = 'a project without a platform'; Folder = ''; Items = '' }
         @{ Name = 'browser'; Set = 'TargetPlatformIdentifier=browser'; Folder = 'browser'; Items = '' }
         @{ Name = 'Blazor'; Set = 'RuntimeIdentifier=browser-wasm'; Folder = 'browser'; Items = '' }
-        @{ Name = 'Android'; Set = 'TargetPlatformIdentifier=android'; Folder = 'android'; Items = 'libgit.so' }
+        @{ Name = 'Android'; Set = 'TargetPlatformIdentifier=android'; Folder = 'android'; Items = 'libcurl.so libgit-remote-http.so libgit-sh-i18n--envsubst.so libgit.so libjq.so librg.so' }
         @{ Name = 'a library for Android'; Set = 'CommandToolsPlatform=android'; Folder = 'android'; Items = '' }
-        @{ Name = 'iOS'; Set = 'TargetPlatformIdentifier=ios;RuntimeIdentifier=ios-arm64'; Folder = 'ios'; Items = 'libembedded-git.a embedded_git_run LeXtudio.EmbeddedGit' }
+        @{ Name = 'iOS'; Set = 'TargetPlatformIdentifier=ios;RuntimeIdentifier=ios-arm64'; Folder = 'ios'; Items = 'embedded_git_run LeXtudio.EmbeddedGit libembedded-git.a' }
         @{ Name = 'a library for iOS'; Set = 'CommandToolsPlatform=ios'; Folder = 'ios'; Items = 'LeXtudio.EmbeddedGit' })
     foreach ($case in $cases) {
         $set = $case.Set ? @("-p:$($case.Set)") : @()
@@ -68,7 +69,7 @@ try {
         $names = foreach ($kind in 'AndroidNativeLibrary', 'NativeReference', 'ReferenceNativeSymbol', 'Reference') {
             $answer.Items.$kind.ForEach({ $kind -ceq 'Reference' ? $_.Identity : [IO.Path]::GetFileName($_.Identity) })
         }
-        Test-Value "$($case.Name): the items" ($names -join ' ') $case.Items
+        Test-Value "$($case.Name): the items" (($names | Sort-Object) -join ' ') $case.Items
     }
 }
 finally { if ([IO.Directory]::Exists($root)) { [IO.Directory]::Delete($root, $true) } }
