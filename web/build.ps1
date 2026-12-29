@@ -1,22 +1,16 @@
 #!/usr/bin/env pwsh
-# Compiles the commands for a browser into artifacts/web, from the versions in sources.json. For Linux, with git and rustup, whose toolchain of that
-# version has to be there: rustup toolchain install <rust> --profile minimal --target wasm32-wasip1
+# Makes the platform folder artifacts/browser: git with git/build.ps1, and the commands of uutils from externals/. For Linux, with rustup, whose toolchain of
+# the version in sources.json has to be there (rustup toolchain install <rust> --profile minimal --target wasm32-wasip1), and what git/build.ps1 needs.
 $ErrorActionPreference = 'Stop'
+. "$PSScriptRoot/common.ps1"
 $target = 'wasm32-wasip1'
-$artifacts = [IO.Path]::GetFullPath("$PSScriptRoot/../artifacts")
-$work = "$artifacts/work/web"
-$output = "$artifacts/web"
-$sources = Get-Content "$PSScriptRoot/sources.json" -Raw | ConvertFrom-Json
+$work = "$artifacts/work/uutils"
+$output = "$artifacts/browser"
 if (-not $IsLinux) { throw 'The tools in sources.json are for Linux.' }
 
 function Invoke-Program([string]$program, [string[]]$arguments) {
     & $program @arguments | Out-Host
     if ($LASTEXITCODE -ne 0) { throw "Failed: $program $arguments" }
-}
-
-function Reset-Folder([string]$folder) {
-    if ([IO.Directory]::Exists($folder)) { [IO.Directory]::Delete($folder, $true) }
-    [void][IO.Directory]::CreateDirectory($folder)
 }
 
 <# Gives the folder of a tool of sources.json. #>
@@ -61,6 +55,8 @@ function Get-Packages([string]$folder, [string]$name, [string[]]$features) {
 function Write-Licenses([string]$path, $packages) {
     $text = [Text.StringBuilder]::new()
     foreach ($package in $packages | Sort-Object { $_.name }, { $_.version }) {
+        # A choice of licenses is written with OR.
+        if (-not $package.license -or ($package.license -cmatch 'GPL' -and $package.license -cnotmatch ' OR ')) { throw "$($package.name) has the license '$($package.license)': look at it" }
         [void]$text.AppendLine("==== $($package.name) $($package.version)").AppendLine("License: $($package.license)").AppendLine("Source: $($package.repository)")
         if ($package.authors) { [void]$text.AppendLine("Authors: $($package.authors -join ', ')") }
         $folder = [IO.Path]::GetDirectoryName($package.manifest_path)
@@ -76,7 +72,8 @@ function Write-Licenses([string]$path, $packages) {
 
 [void][IO.Directory]::CreateDirectory("$artifacts/downloads")
 Reset-Folder $output
-[void][IO.Directory]::CreateDirectory("$output/licenses")
+Reset-Folder $work
+& "$PSScriptRoot/git/build.ps1"
 $sdk = Get-Tool 'wasi-sdk'
 $binaryen = Get-Tool 'binaryen'
 Invoke-Program "$sdk/bin/clang" "--target=$target", '-O2', '-Wall', '-Werror', '-c', "$PSScriptRoot/start.c", '-o', "$work/start.o"
@@ -94,25 +91,28 @@ $packages = @{}
 foreach ($project in $sources.projects) {
     "> $($project.name) $($project.version)"
     $folder = "$work/$($project.name)"
-    Reset-Folder $folder
-    Invoke-Program git '-C', $folder, 'init', '-q'
-    Invoke-Program git '-C', $folder, 'fetch', '-q', '--depth', '1', $project.repository, $project.commit
-    Invoke-Program git '-C', $folder, '-c', 'advice.detachedHead=false', 'checkout', '-q', 'FETCH_HEAD'
+    Copy-Source $project.folder $folder
     $features = $project.features ? @('--no-default-features', '--features', $project.features) : @()
     Invoke-Program cargo (@("+$($sources.rust)", 'build', '--release', '--locked', '--target', $target, '--manifest-path', "$folder/Cargo.toml",
         '--package', $project.name, '--bin', $project.program) + $features)
     Invoke-Program "$binaryen/bin/wasm-opt" '-O2', '--strip-debug', '--strip-producers', "$folder/target/$target/release/$($project.program).wasm", '-o', "$output/$($project.program).wasm"
     foreach ($package in Get-Packages $folder $project.name $features) { $packages["$($package.name) $($package.version)"] = $package }
+    $texts = @{}
+    foreach ($file in [IO.Directory]::GetFiles($folder, 'LICENSE*')) { $texts[[IO.Path]::GetFileName($file)] = $file }
+    Add-License "uutils $($project.folder)" $project.version ($texts.Count -gt 1 ? 'MIT OR Apache-2.0' : 'MIT') (Get-SourceAddress $project.folder) $texts
 }
 
-Write-Licenses "$output/licenses/packages.txt" $packages.Values
-[IO.File]::Copy("$PSScriptRoot/licenses/wasi-libc.txt", "$output/licenses/wasi-libc.txt")
+Write-Licenses "$work/packages.txt" $packages.Values
+Add-License 'Packages of Rust' $sources.rust 'MIT, Apache-2.0 and others: see the text' 'https://crates.io' @{ 'packages.txt' = "$work/packages.txt" }
+Add-License 'wasi-libc' 'wasi-sdk-34' 'MIT, Apache-2.0 WITH LLVM-exception and others: see the text' 'https://github.com/WebAssembly/wasi-libc' @{ 'LICENSES.txt' = "$PSScriptRoot/licenses/wasi-libc.txt" }
 $rust = "$(& rustc "+$($sources.rust)" --print sysroot)/share/doc/rust"
+$texts = @{}
 foreach ($name in 'COPYRIGHT', 'LICENSE-MIT', 'LICENSE-APACHE') {
     $file = Get-ChildItem $rust -File -Recurse | Where-Object Name -Match "^$name(\.\w+)?$" | Select-Object -First 1
     if (-not $file) { throw "$rust has no $name" }
-    [IO.File]::Copy($file.FullName, "$output/licenses/rust-$($file.Name)")
+    $texts[$file.Name] = $file.FullName
 }
+Add-License 'Rust' $sources.rust 'MIT OR Apache-2.0' 'https://github.com/rust-lang/rust' $texts
 foreach ($file in [IO.Directory]::GetFiles("$PSScriptRoot/src")) { [IO.File]::Copy($file, "$output/$([IO.Path]::GetFileName($file))") }
 [IO.File]::Copy("$PSScriptRoot/commands.json", "$output/commands.json")
-foreach ($file in [IO.Directory]::GetFiles($output) | Sort-Object) { '{0}: {1:0} KB' -f [IO.Path]::GetFileName($file), ([IO.FileInfo]::new($file).Length / 1KB) }
+Show-Files $output

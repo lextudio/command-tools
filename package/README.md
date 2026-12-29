@@ -1,0 +1,25 @@
+# LeXtudio.CommandTools
+
+The usual commands of a shell, and git, for places where no program is installed. The package has a folder for each platform, complete in itself:
+
+| Folder | Content | State |
+|---|---|---|
+| `browser/` | coreutils, `grep`, `find`, `sed`, `diff` and `cmp` of [uutils](https://github.com/uutils), and [git](https://git-scm.com), as WebAssembly for a worker | there |
+| `android/` | git, curl, ripgrep and jq as programs | planned |
+| `ios/` | a git that runs in the application, on libgit2 | planned |
+
+Nothing is copied into a project by itself. In a project of a platform, `$(CommandToolsFolder)` is that platform's folder; a library for all platforms sets
+`<CommandToolsPlatform>` to `browser`, `android` or `ios`. For example:
+
+```xml
+<Target Name="CopyCommands" AfterTargets="Publish">
+  <ItemGroup>
+    <CommandFile Include="$(CommandToolsFolder)**" />
+  </ItemGroup>
+  <Copy SourceFiles="@(CommandFile)" DestinationFiles="@(CommandFile->'$(PublishDir)wwwroot/commands/%(RecursiveDir)%(Filename)%(Extension)')" />
+</Target>
+```
+
+How the files are used is described [in the repository](https://github.com/lextudio/command-tools): [browser](https://github.com/lextudio/command-tools/blob/master/web/README.md).
+
+Each part has its own license: see `LICENSES.md`. `licenses.json` and `THIRD-PARTY-NOTICES` in the folder of a platform have the details.

@@ -1,4 +1,4 @@
-// node tests/run.mjs, after build.ps1: git in a file system in memory, against repositories of the git of this computer, whose http-backend answers.
+// node web/tests/git.mjs, after build.ps1: git in a file system in memory, against repositories of the git of this computer, whose http-backend answers.
 import { execFileSync } from 'node:child_process';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -6,7 +6,7 @@ import { join } from 'node:path';
 
 globalThis.self ??= globalThis; // The program is for workers of a browser.
 self.location ??= { href: import.meta.url };
-const folder = new URL('../artifacts/browser/', import.meta.url);
+const folder = new URL('../../artifacts/browser/git/', import.meta.url);
 const { createGit } = await import(new URL('git.js', folder));
 const root = mkdtempSync(join(tmpdir(), 'web-git-')), site = 'https://example.com/';
 

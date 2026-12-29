@@ -1,0 +1,30 @@
+[submodule "coreutils"]
+	path = externals/coreutils
+	url = https://github.com/lextudio/uutils-coreutils.git
+	branch = opendevelop
+	shallow = true
+[submodule "findutils"]
+	path = externals/findutils
+	url = https://github.com/lextudio/uutils-findutils.git
+	branch = opendevelop
+	shallow = true
+[submodule "grep"]
+	path = externals/grep
+	url = https://github.com/lextudio/uutils-grep.git
+	branch = opendevelop
+	shallow = true
+[submodule "sed"]
+	path = externals/sed
+	url = https://github.com/lextudio/uutils-sed.git
+	branch = opendevelop
+	shallow = true
+[submodule "diffutils"]
+	path = externals/diffutils
+	url = https://github.com/lextudio/uutils-diffutils.git
+	branch = opendevelop
+	shallow = true
+[submodule "git"]
+	path = externals/git
+	url = https://github.com/lextudio/git.git
+	branch = opendevelop
+	shallow = true

@@ -1,8 +1,8 @@
-// node web/tests/run.mjs [part of a name], after build.ps1
+// node web/tests/commands.mjs [part of a name], after build.ps1
 import { readFileSync } from 'node:fs';
 import { Worker as NodeWorker } from 'node:worker_threads';
 
-const built = new URL('../../artifacts/web/', import.meta.url);
+const built = new URL('../../artifacts/browser/', import.meta.url);
 const { MemoryFiles } = await import(new URL('memory-files.js', built));
 const { runWasi } = await import(new URL('wasi.js', built));
 const { applyChanges, takeChanges } = await import(new URL('changes.js', built));
@@ -262,6 +262,33 @@ const tests = {
 		expect(list(other), list(FS));
 		expect(takeChanges(FS, here).length, 0);
 		expect(takeChanges(other, there).length, 0);
+	},
+	async 'shares its files with git'() {
+		globalThis.self ??= globalThis; // git's program is for workers of a browser.
+		self.location ??= { href: import.meta.url };
+		const { createGit } = await import(new URL('git/git.js', built)), { createCommands } = await import(new URL('commands.js', built));
+		const git = createGit(new WebAssembly.Module(readFileSync(new URL('git/program.wasm', built))), {}), encoded = [];
+		const inFolder = { folder: '/work', environment: { HOME: '/home', GIT_AUTHOR_NAME: 'Ada', GIT_AUTHOR_EMAIL: 'a@b', GIT_COMMITTER_NAME: 'Ada', GIT_COMMITTER_EMAIL: 'a@b' }, write: (_, bytes) => encoded.push(Buffer.from(bytes.buffer, bytes.byteOffset, bytes.length)) };
+		git.FS.mkdirTree('/work');
+		git.FS.mkdirTree('/home');
+		const { fetch } = globalThis;
+		globalThis.fetch = async address => new Response(readFileSync(address), { headers: { 'Content-Type': 'application/wasm' } });
+		try {
+			const commands = await createCommands(git.FS);
+			const runGit = (...args) => expect(git.run({ ...inFolder, args }), 0, `git ${args}`);
+			runGit('init', '-q');
+			expect(await commands.run({ ...inFolder, name: 'tee', args: ['made.txt'], input: encoder.encode('made\n') }), 0);
+			expect(await commands.run({ ...inFolder, name: 'mkdir', args: ['folder'] }), 0);
+			expect(await commands.run({ ...inFolder, name: 'mv', args: ['made.txt', 'folder'] }), 0);
+			runGit('add', '.');
+			runGit('commit', '-q', '-m', 'Made');
+			encoded.length = 0;
+			runGit('ls-files');
+			expect(await commands.run({ ...inFolder, name: 'cat', args: ['folder/made.txt'] }), 0);
+			expect(decoder.decode(Buffer.concat(encoded)), 'folder/made.txt\nmade\n');
+		} finally {
+			globalThis.fetch = fetch;
+		}
 	},
 	async 'worker: runs commands over the files of the page'() {
 		const page = new Commands(FS, { createWorker: () => new PageWorker(), isWanted: path => !path.startsWith('/tmp') });

@@ -1,5 +1,40 @@
 {
+  "git": "2.98.0",
+  "zlib": "1.4",
   "rust": "1.101.0",
+  "projects": [
+    {
+      "name": "coreutils",
+      "folder": "coreutils",
+      "version": "0.13.0",
+      "program": "coreutils",
+      "features": "feat_wasm"
+    },
+    {
+      "name": "uu_grep",
+      "folder": "grep",
+      "version": "0.2.0",
+      "program": "grep"
+    },
+    {
+      "name": "findutils",
+      "folder": "findutils",
+      "version": "0.11.0",
+      "program": "find"
+    },
+    {
+      "name": "sed",
+      "folder": "sed",
+      "version": "0.3.0",
+      "program": "sed"
+    },
+    {
+      "name": "diffutils",
+      "folder": "diffutils",
+      "version": "0.6.0",
+      "program": "diffutils"
+    }
+  ],
   "tools": {
     "wasi-sdk": {
       "X64": {
@@ -21,43 +56,5 @@
         "sha256": "9dee1c7735f4aaff2a18bd62b6087147f49dff66e709de436ffa7560a208c4df"
       }
     }
-  },
-  "projects": [
-    {
-      "name": "coreutils",
-      "version": "0.13.0",
-      "repository": "https://github.com/uutils/coreutils",
-      "commit": "07b76df463390fd56856725201ae52df5df0a063",
-      "program": "coreutils",
-      "features": "feat_wasm"
-    },
-    {
-      "name": "uu_grep",
-      "version": "0.2.0",
-      "repository": "https://github.com/uutils/grep",
-      "commit": "2ff48db61cb0588a89115461db1c0baf686bce83",
-      "program": "grep"
-    },
-    {
-      "name": "findutils",
-      "version": "0.11.0",
-      "repository": "https://github.com/uutils/findutils",
-      "commit": "2cb3adea013fbbe4c01750224183c95d8900416f",
-      "program": "find"
-    },
-    {
-      "name": "sed",
-      "version": "0.3.0",
-      "repository": "https://github.com/uutils/sed",
-      "commit": "3b464d115afddedf2271ff7b3d9564aa2103d752",
-      "program": "sed"
-    },
-    {
-      "name": "diffutils",
-      "version": "0.6.0",
-      "repository": "https://github.com/uutils/diffutils",
-      "commit": "815ed7d8de89a236e5f636749f80a5b061017521",
-      "program": "diffutils"
-    }
-  ]
+  }
 }

@@ -1,9 +1,7 @@
 #!/usr/bin/env pwsh
-# Compiles git for a browser into artifacts/browser, from the release in sources.json, the change in patches/ and zlib/. Needs make, a C compiler
-# for the machine itself, and .NET's workload wasm-tools, whose C compiler it uses. DOTNET is the program, if it is not `dotnet`.
+# Compiles git for a browser into artifacts/browser/git, from externals/git and zlib/. Needs make, a C compiler for the machine itself, and .NET's
+# workload wasm-tools, whose C compiler it uses. DOTNET is the program, if it is not `dotnet`.
 $ErrorActionPreference = 'Stop'
-$artifacts = "$PSScriptRoot/artifacts"
-$output = "$artifacts/browser"
 $jobs = [Math]::Max(2, [Environment]::ProcessorCount -shr 1)
 
 function Get-Text([string]$program, [string[]]$arguments) {
@@ -19,11 +17,6 @@ function Invoke-Quietly([string]$program, [string[]]$arguments) {
         $said | Select-Object -Last 60 | Out-Host
         throw "Failed: $program $($arguments[0])"
     }
-}
-
-function Reset-Folder([string]$folder) {
-    if ([IO.Directory]::Exists($folder)) { [IO.Directory]::Delete($folder, $true) }
-    [void][IO.Directory]::CreateDirectory($folder)
 }
 
 <# Gives the folder of the compiler. It lies in packs of the .NET SDK, and finds its parts through these variables. #>
@@ -58,32 +51,27 @@ function Find-Emscripten {
     return "$tools/emscripten"
 }
 
-$source = (Get-Content "$PSScriptRoot/sources.json" -Raw | ConvertFrom-Json).git
-$archive = "$artifacts/downloads/" + $source.address.Split('/')[-1]
-[void][IO.Directory]::CreateDirectory("$artifacts/downloads")
-if (-not [IO.File]::Exists($archive)) {
-    "> $($source.address)"
-    Invoke-WebRequest $source.address -OutFile "$archive.part"
-    [IO.File]::Move("$archive.part", $archive)
-}
-if ((Get-FileHash $archive -Algorithm SHA256).Hash -ine $source.sha256) { throw "$archive is not the file of sources.json" }
-Reset-Folder "$artifacts/sources"
+. "$PSScriptRoot/../common.ps1"
+$version = $sources.git
+$output = "$artifacts/browser/git"
+$work = "$artifacts/work/git"
 Reset-Folder $output
-Invoke-Quietly tar '-xf', $archive, '-C', "$artifacts/sources"
-$git = "$artifacts/sources/git-$($source.version)"
-foreach ($patch in [IO.Directory]::GetFiles("$PSScriptRoot/patches", '*.patch')) { Invoke-Quietly patch '-d', $git, '-p1', '-i', $patch }
+Reset-Folder $work
+$git = "$work/git"
+Copy-Source 'git' $git
 
 $emscripten = Find-Emscripten
 $options = '-Os -fwasm-exceptions -sSUPPORT_LONGJMP=wasm'
 $zlib = "$PSScriptRoot/zlib"
-$objects = "$artifacts/sources/zlib"
+$objects = "$work/zlib"
 [void][IO.Directory]::CreateDirectory($objects)
 foreach ($file in [IO.Directory]::GetFiles($zlib, '*.c')) {
     Invoke-Quietly "$emscripten/emcc" ($options.Split(' ') + '-DHAVE_UNISTD_H', "-I$zlib", '-c', $file, '-o', "$objects/$([IO.Path]::GetFileName($file)).o")
 }
 Invoke-Quietly "$emscripten/emar" (@('rcs', "$objects/libz.a") + [IO.Directory]::GetFiles($objects, '*.o'))
 
-"> git $($source.version)"
+"> git $version"
+$env:GIT_VERSION = $version  # Otherwise it asks the repository around it.
 # Its own SHA-1 finds collisions. A variable on make's command line replaces what the Makefile adds to it, so this one has a file.
 [IO.File]::WriteAllText("$git/config.mak", "COMPAT_OBJS += compat/wasm.o`n")
 $link = '-sMODULARIZE -sEXPORT_ES6 -sEXPORT_NAME=createInstance -sWASM_ASYNC_COMPILATION=0 -sENVIRONMENT=worker -sALLOW_MEMORY_GROWTH -sMAXIMUM_MEMORY=4GB ' +
@@ -108,8 +96,10 @@ foreach ($change in $changes.GetEnumerator()) {
 }
 [IO.File]::WriteAllText("$output/program.js", $script)
 [IO.File]::Copy("$git/git.wasm", "$output/program.wasm")
-[IO.File]::Copy("$PSScriptRoot/src/git.js", "$output/git.js")
-[void][IO.Directory]::CreateDirectory("$output/licenses")
-[IO.File]::Copy("$git/COPYING", "$output/licenses/git.txt")
-[IO.File]::Copy("$zlib/LICENSE", "$output/licenses/zlib.txt")
-foreach ($file in [IO.Directory]::GetFiles($output)) { '{0}: {1:0} KB' -f [IO.Path]::GetFileName($file), ([IO.FileInfo]::new($file).Length / 1KB) }
+[IO.File]::Copy("$PSScriptRoot/git.js", "$output/git.js")
+
+$emscriptenVersion = [IO.File]::ReadAllText("$emscripten/emscripten-version.txt").Trim().Trim('"')
+Add-License 'git' $version 'GPL-2.0-only' (Get-SourceAddress 'git') @{ 'COPYING' = "$git/COPYING" }
+Add-License 'zlib' $sources.zlib 'Zlib' 'https://zlib.net' @{ 'LICENSE' = "$zlib/LICENSE" }
+Add-License 'Emscripten' $emscriptenVersion 'MIT OR NCSA' 'https://github.com/emscripten-core/emscripten' @{ 'LICENSE' = "$emscripten/LICENSE" }
+Show-Files $output

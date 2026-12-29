@@ -1,0 +1,68 @@
+name: Build
+
+# Nothing is published here.
+on:
+  push:
+    branches: [master]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $ErrorActionPreference = 'Stop'
+          git submodule update --init --depth 1 externals/git externals/coreutils externals/findutils externals/grep externals/sed externals/diffutils
+          dotnet workload install wasm-tools
+          $rust = (Get-Content web/sources.json -Raw | ConvertFrom-Json).rust
+          rustup toolchain install $rust --profile minimal --target wasm32-wasip1
+          ./web/build.ps1
+          node web/tests/git.mjs
+          node web/tests/commands.mjs
+      - uses: actions/upload-artifact@v7
+        with:
+          name: browser
+          path: artifacts/browser
+          if-no-files-found: error
+          retention-days: 7
+
+  package:
+    needs: browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 11.0.x
+      - uses: actions/download-artifact@v8
+        with:
+          name: browser
+          path: artifacts/browser
+      - shell: pwsh
+        run: |
+          $PSNativeCommandUseErrorActionPreference = $true
+          $ErrorActionPreference = 'Stop'
+          ./package/tests/run.ps1
+          ./package/pack.ps1 -Allow android,ios
+      - uses: actions/upload-artifact@v7
+        with:
+          name: LeXtudio.CommandTools
+          path: artifacts/packages
+          if-no-files-found: error
+          retention-days: 7

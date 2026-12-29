@@ -1,0 +1,26 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Only files: the platform folders that the build scripts have made. pack.ps1 checks them. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Version>0.1.0</Version>
+    <Authors>LeXtudio Inc.</Authors>
+    <Description>The usual commands of a shell, and git, for places where no program is installed: the browser first, then Android and iOS. A project gets the files of its own platform.</Description>
+    <PackageLicenseFile>LICENSES.md</PackageLicenseFile>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/lextudio/command-tools</RepositoryUrl>
+    <PackageTags>coreutils;grep;sed;git;browser;webassembly;android;ios</PackageTags>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <Platforms>$(MSBuildThisFileDirectory)../artifacts/</Platforms>
+    <!-- NU5100: the assembly for iOS is not in lib/, where every project would get it. -->
+    <NoWarn>$(NoWarn);NU5100;NU5128</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="README.md;LICENSES.md;../LICENSE" Pack="true" PackagePath="/" />
+    <None Include="LeXtudio.CommandTools.targets" Pack="true" PackagePath="buildTransitive/" />
+    <None Include="$(Platforms)browser/**" Pack="true" PackagePath="browser/" />
+    <None Include="$(Platforms)android/**" Pack="true" PackagePath="android/" />
+    <None Include="$(Platforms)ios/**" Pack="true" PackagePath="ios/" />
+  </ItemGroup>
+</Project>

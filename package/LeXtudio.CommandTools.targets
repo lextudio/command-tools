@@ -1,0 +1,25 @@
+<Project>
+  <!-- Gives a project the folder of its platform, and nothing to a project of another one. A library for all platforms can name the platform that it is for. -->
+  <PropertyGroup Condition="'$(CommandToolsPlatform)' == ''">
+    <CommandToolsPlatform Condition="'$(TargetPlatformIdentifier)' == 'browser' or '$(RuntimeIdentifier)' == 'browser-wasm'">browser</CommandToolsPlatform>
+    <CommandToolsPlatform Condition="'$(TargetPlatformIdentifier)' == 'android'">android</CommandToolsPlatform>
+    <CommandToolsPlatform Condition="'$(TargetPlatformIdentifier)' == 'ios'">ios</CommandToolsPlatform>
+  </PropertyGroup>
+  <PropertyGroup Condition="'$(CommandToolsPlatform)' != ''">
+    <CommandToolsFolder>$([MSBuild]::NormalizeDirectory('$(MSBuildThisFileDirectory)', '..', '$(CommandToolsPlatform)'))</CommandToolsFolder>
+  </PropertyGroup>
+  <ItemGroup Condition="'$(CommandToolsPlatform)' == 'android' and '$(TargetPlatformIdentifier)' == 'android'">
+    <AndroidNativeLibrary Include="$(CommandToolsFolder)lib/arm64-v8a/*.so" Abi="arm64-v8a" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(CommandToolsPlatform)' == 'ios'">
+    <Reference Include="LeXtudio.EmbeddedGit" HintPath="$(CommandToolsFolder)lib/LeXtudio.EmbeddedGit.dll" />
+  </ItemGroup>
+  <!-- On iOS git becomes part of the application. Nothing in the application calls it, so the linker is told what to keep. -->
+  <ItemGroup Condition="'$(CommandToolsPlatform)' == 'ios' and '$(RuntimeIdentifier)' == 'ios-arm64'">
+    <NativeReference Include="$(CommandToolsFolder)native/libembedded-git.a" Kind="Static" />
+    <ReferenceNativeSymbol Include="embedded_git_run" SymbolType="Function" />
+  </ItemGroup>
+  <Target Name="CheckCommandToolsPlatform" BeforeTargets="ResolveReferences" Condition="'$(CommandToolsPlatform)' != '' and !Exists('$(CommandToolsFolder)licenses.json')">
+    <Error Text="LeXtudio.CommandTools has nothing for the platform '$(CommandToolsPlatform)'." />
+  </Target>
+</Project>
