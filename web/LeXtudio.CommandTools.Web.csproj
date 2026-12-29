@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Only files: what build.ps1 has made. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <Version>0.1.0</Version>
+    <Authors>LeXtudio Inc.</Authors>
+    <Description>The usual commands of a shell for a web page: coreutils, grep, find, sed, diff and cmp of the uutils project in WebAssembly, with a worker that runs them over files in memory.</Description>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <RepositoryUrl>https://github.com/lextudio/command-tools</RepositoryUrl>
+    <PackageTags>coreutils;grep;sed;browser;webassembly;wasi</PackageTags>
+    <EnableDefaultItems>false</EnableDefaultItems>
+    <IncludeBuildOutput>false</IncludeBuildOutput>
+    <SuppressDependenciesWhenPacking>true</SuppressDependenciesWhenPacking>
+    <NoWarn>$(NoWarn);NU5128</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="README.md;sources.json;../LICENSE" Pack="true" PackagePath="/" />
+    <None Include="../artifacts/web/*" Pack="true" PackagePath="browser/" />
+    <None Include="../artifacts/web/licenses/*" Pack="true" PackagePath="licenses/" />
+  </ItemGroup>
+</Project>
