@@ -210,8 +210,10 @@ const tests = {
 		expect(Buffer.compare(run('/work', ['cat', 'b-aa', 'b-ab', 'b-ac', 'b-ad']).output, bytes), 0);
 	},
 	'has every command of the list'() {
+		// These have no --help. The test of diffutils runs diff.
+		const without = ['[', 'test', 'true', 'false', 'echo', 'printf', 'diff'];
 		for (const file of Object.keys(commands)) {
-			for (const name of commands[file].filter(name => !['[', 'test', 'true', 'false', 'echo', 'printf'].includes(name)))
+			for (const name of commands[file].filter(name => !without.includes(name)))
 				expect(run('/work', [name, '--help']).code, 0, `${name} --help`);
 		}
 	},
