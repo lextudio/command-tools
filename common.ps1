@@ -8,6 +8,20 @@ function Reset-Folder([string]$folder) {
     [void][IO.Directory]::CreateDirectory($folder)
 }
 
+function Invoke-Program([string]$program, [string[]]$arguments) {
+    & $program @arguments | Out-Host
+    if ($LASTEXITCODE -ne 0) { throw "Failed: $program $arguments" }
+}
+
+<# What it says is shown only when it fails. #>
+function Invoke-Quietly([string]$program, [string[]]$arguments) {
+    $said = & $program @arguments 2>&1
+    if ($LASTEXITCODE -ne 0) {
+        $said | Select-Object -Last 60 | Out-Host
+        throw "Failed: $program $($arguments[0])"
+    }
+}
+
 <# Copies a checkout, and those of the submodules in it. #>
 function Copy-Checkout([string]$from, [string]$to, [string[]]$without = @()) {
     # A submodule that is not there is an empty folder, where git would speak about the repository around it.

@@ -10,15 +10,6 @@ function Get-Text([string]$program, [string[]]$arguments) {
     return "$text".Trim()
 }
 
-<# What it says is shown only when it fails. #>
-function Invoke-Quietly([string]$program, [string[]]$arguments) {
-    $said = & $program @arguments 2>&1
-    if ($LASTEXITCODE -ne 0) {
-        $said | Select-Object -Last 60 | Out-Host
-        throw "Failed: $program $($arguments[0])"
-    }
-}
-
 <# Gives the folder of the compiler. It lies in packs of the .NET SDK, and finds its parts through these variables. #>
 function Find-Emscripten {
     $dotnet = $env:DOTNET ? $env:DOTNET : 'dotnet'

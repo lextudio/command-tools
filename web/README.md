@@ -75,6 +75,6 @@ node web/tests/commands.mjs
 pwsh package/pack.ps1 -Allow android,ios
 ```
 
-`web/git/build.ps1` compiles git alone, also on macOS. `sources.json` has the versions of the compilers, and those of the submodules for the lists in the package.
+`web/git/build.ps1` compiles git alone, also on macOS. `sources.json` has the versions of the compilers (that of Rust is in `rust.ps1`), and those of the submodules for the lists in the package.
 
 The projects of uutils are not changed. WASI has no current folder, so `start.c` is linked into every program and goes to the folder in `PWD` before `main`.
