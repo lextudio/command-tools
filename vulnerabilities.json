@@ -1,0 +1,20 @@
+[
+  {
+    "id": "RUSTSEC-2026-0253",
+    "platform": "browser",
+    "component": "lru",
+    "reason": "Needs a program that goes on after a panic. These are compiled with panic=abort."
+  },
+  {
+    "id": "RUSTSEC-2026-0486",
+    "platform": "browser",
+    "component": "rustix",
+    "reason": "In the functions for extended attributes, which rustix does not have on WASI."
+  },
+  {
+    "id": "RUSTSEC-2026-0543",
+    "platform": "browser",
+    "component": "chrono",
+    "reason": "Says that the package is not maintained any more, not that something is wrong in it."
+  }
+]

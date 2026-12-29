@@ -102,6 +102,8 @@ foreach ($change in $changes.GetEnumerator()) {
 
 $emscriptenVersion = [IO.File]::ReadAllText("$emscripten/emscripten-version.txt").Trim().Trim('"')
 Add-License 'git' $version 'GPL-2.0-only' (Get-SourceAddress 'git') @{ 'COPYING' = "$git/COPYING" }
+Add-Component GIT 'https://github.com/git/git' "v$($sources.git)" 'git'
+Add-Component GIT 'https://github.com/madler/zlib' "v$($sources.zlib)" 'git'
 Add-License 'zlib' $sources.zlib 'Zlib' (Get-SourceAddress 'zlib') @{ 'LICENSE' = "$zlib/LICENSE" }
 Add-License 'Emscripten' $emscriptenVersion 'MIT OR NCSA' 'https://github.com/emscripten-core/emscripten' @{ 'LICENSE' = "$emscripten/LICENSE" }
 Show-Files $output

@@ -39,9 +39,30 @@ jobs:
           path: artifacts/browser
           if-no-files-found: error
           retention-days: 7
+      - uses: actions/upload-artifact@v7
+        with:
+          name: components-browser
+          path: artifacts/components
+          if-no-files-found: error
+          retention-days: 7
       - run: node web/tests/git.mjs
       - run: node web/tests/commands.mjs
         if: ${{ !cancelled() }}
+
+  # On its own, since a new entry in the database says nothing about the build.
+  vulnerabilities:
+    needs: browser
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: components-*
+          path: artifacts/components
+          merge-multiple: true
+      - shell: pwsh
+        run: ./check-vulnerabilities.ps1
 
   package:
     needs: browser

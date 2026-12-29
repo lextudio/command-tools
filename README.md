@@ -20,3 +20,8 @@ history moves here.
 
 What is written here has the [MIT license](LICENSE), except `web/git/git.js`, which is a part of git's program and has the GPL 2. Each project keeps its own license;
 [package/LICENSES.md](package/LICENSES.md) says how the package names them.
+
+## Known vulnerabilities
+
+Every build asks [osv.dev](https://osv.dev) for known vulnerabilities of what is compiled into the programs, with `check-vulnerabilities.ps1`. An entry that does not concern
+a platform is in `vulnerabilities.json` with the reason; any other makes the run fail. The packages are made all the same.

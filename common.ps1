@@ -50,6 +50,18 @@ function Add-License([string]$name, [string]$version, [string]$license, [string]
     [IO.File]::WriteAllText($list, (ConvertTo-Json @($entries | Sort-Object name) -Depth 4) + "`n")
 }
 
+<# Puts something that is compiled into a program on the platform's list for check-vulnerabilities.ps1. The ecosystem is one of osv.dev: crates.io,
+   or GIT with the address of the original project as name and its tag as version. #>
+function Add-Component([string]$ecosystem, [string]$name, [string]$version, [string]$usedBy) {
+    [void][IO.Directory]::CreateDirectory("$artifacts/components")
+    $list = "$artifacts/components/$platform.json"
+    $entries = [IO.File]::Exists($list) ? @(Get-Content $list -Raw | ConvertFrom-Json) : @()
+    $entry = $entries.Where({ $_.ecosystem -ceq $ecosystem -and $_.name -ceq $name -and $_.version -ceq $version }, 'First')[0]
+    if (-not $entry) { $entries += $entry = [pscustomobject]@{ ecosystem = $ecosystem; name = $name; version = $version; usedBy = @() } }
+    $entry.usedBy = @(@($entry.usedBy) + $usedBy | Sort-Object -Unique)
+    [IO.File]::WriteAllText($list, (ConvertTo-Json @($entries | Sort-Object ecosystem, name, version) -Depth 4) + "`n")
+}
+
 function Show-Files([string]$folder) {
     foreach ($file in [IO.Directory]::GetFiles($folder) | Sort-Object) { '{0}: {1:0} KB' -f [IO.Path]::GetFileName($file), ([IO.FileInfo]::new($file).Length / 1KB) }
 }

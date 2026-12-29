@@ -74,6 +74,7 @@ function Write-Licenses([string]$path, $packages) {
 [void][IO.Directory]::CreateDirectory("$artifacts/downloads")
 Reset-Folder $output
 Reset-Folder $work
+if ([IO.File]::Exists("$artifacts/components/$platform.json")) { [IO.File]::Delete("$artifacts/components/$platform.json") }
 & "$PSScriptRoot/git/build.ps1"
 $sdk = Get-Tool 'wasi-sdk'
 $binaryen = Get-Tool 'binaryen'
@@ -97,7 +98,10 @@ foreach ($project in $sources.projects) {
     Invoke-Program cargo (@("+$($sources.rust)", 'build', '--release', '--locked', '--target', $target, '--manifest-path', "$folder/Cargo.toml",
         '--package', $project.name, '--bin', $project.program) + $features)
     Invoke-Program "$binaryen/bin/wasm-opt" '-O2', '--strip-debug', '--strip-producers', "$folder/target/$target/release/$($project.program).wasm", '-o', "$output/$($project.program).wasm"
-    foreach ($package in Get-Packages $folder $project.name $features) { $packages["$($package.name) $($package.version)"] = $package }
+    foreach ($package in Get-Packages $folder $project.name $features) {
+        $packages["$($package.name) $($package.version)"] = $package
+        Add-Component crates.io $package.name $package.version $project.folder
+    }
     $texts = @{}
     foreach ($file in [IO.Directory]::GetFiles($folder, 'LICENSE*')) { $texts[[IO.Path]::GetFileName($file)] = $file }
     Add-License "uutils $($project.folder)" $project.version ($texts.Count -gt 1 ? 'MIT OR Apache-2.0' : 'MIT') (Get-SourceAddress $project.folder) $texts
