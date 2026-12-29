@@ -1,5 +1,5 @@
 #!/usr/bin/env pwsh
-# Compiles git for a browser into artifacts/browser/git, from externals/git and zlib/. Needs make, a C compiler for the machine itself, and .NET's
+# Compiles git for a browser into artifacts/browser/git, from externals/git and externals/zlib. Needs make, a C compiler for the machine itself, and .NET's
 # workload wasm-tools, whose C compiler it uses. DOTNET is the program, if it is not `dotnet`.
 $ErrorActionPreference = 'Stop'
 $jobs = [Math]::Max(2, [Environment]::ProcessorCount -shr 1)
@@ -51,21 +51,23 @@ function Find-Emscripten {
     return "$tools/emscripten"
 }
 
-. "$PSScriptRoot/../common.ps1"
+. "$PSScriptRoot/../../common.ps1" browser
+$sources = Get-Content "$PSScriptRoot/../sources.json" -Raw | ConvertFrom-Json
 $version = $sources.git
 $output = "$artifacts/browser/git"
 $work = "$artifacts/work/git"
 Reset-Folder $output
 Reset-Folder $work
 $git = "$work/git"
-Copy-Source 'git' $git
+Copy-Source 'git' $git -without 'sha1collisiondetection'  # git has a copy of it.
+$zlib = "$work/zlib"
+Copy-Source 'zlib' $zlib
 
 $emscripten = Find-Emscripten
 $options = '-Os -fwasm-exceptions -sSUPPORT_LONGJMP=wasm'
-$zlib = "$PSScriptRoot/zlib"
-$objects = "$work/zlib"
+$objects = "$work/objects"
 [void][IO.Directory]::CreateDirectory($objects)
-foreach ($file in [IO.Directory]::GetFiles($zlib, '*.c')) {
+foreach ($file in [IO.Directory]::GetFiles($zlib, '*.c').Where({ [IO.Path]::GetFileName($_) -cnotlike 'gz*' })) {  # No files of gzip.
     Invoke-Quietly "$emscripten/emcc" ($options.Split(' ') + '-DHAVE_UNISTD_H', "-I$zlib", '-c', $file, '-o', "$objects/$([IO.Path]::GetFileName($file)).o")
 }
 Invoke-Quietly "$emscripten/emar" (@('rcs', "$objects/libz.a") + [IO.Directory]::GetFiles($objects, '*.o'))
@@ -100,6 +102,6 @@ foreach ($change in $changes.GetEnumerator()) {
 
 $emscriptenVersion = [IO.File]::ReadAllText("$emscripten/emscripten-version.txt").Trim().Trim('"')
 Add-License 'git' $version 'GPL-2.0-only' (Get-SourceAddress 'git') @{ 'COPYING' = "$git/COPYING" }
-Add-License 'zlib' $sources.zlib 'Zlib' 'https://zlib.net' @{ 'LICENSE' = "$zlib/LICENSE" }
+Add-License 'zlib' $sources.zlib 'Zlib' (Get-SourceAddress 'zlib') @{ 'LICENSE' = "$zlib/LICENSE" }
 Add-License 'Emscripten' $emscriptenVersion 'MIT OR NCSA' 'https://github.com/emscripten-core/emscripten' @{ 'LICENSE' = "$emscripten/LICENSE" }
 Show-Files $output

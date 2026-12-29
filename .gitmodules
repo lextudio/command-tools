@@ -28,3 +28,8 @@
 	url = https://github.com/lextudio/git.git
 	branch = opendevelop
 	shallow = true
+[submodule "zlib"]
+	path = externals/zlib
+	url = https://github.com/lextudio/zlib.git
+	branch = opendevelop
+	shallow = true

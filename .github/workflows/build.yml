@@ -27,7 +27,7 @@ jobs:
         run: |
           $PSNativeCommandUseErrorActionPreference = $true
           $ErrorActionPreference = 'Stop'
-          git submodule update --init --depth 1 externals/git externals/coreutils externals/findutils externals/grep externals/sed externals/diffutils
+          git submodule update --init --depth 1 externals/git externals/zlib externals/coreutils externals/findutils externals/grep externals/sed externals/diffutils
           dotnet workload install wasm-tools
           $rust = (Get-Content web/sources.json -Raw | ConvertFrom-Json).rust
           rustup toolchain install $rust --profile minimal --target wasm32-wasip1

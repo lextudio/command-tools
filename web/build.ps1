@@ -2,7 +2,8 @@
 # Makes the platform folder artifacts/browser: git with git/build.ps1, and the commands of uutils from externals/. For Linux, with rustup, whose toolchain of
 # the version in sources.json has to be there (rustup toolchain install <rust> --profile minimal --target wasm32-wasip1), and what git/build.ps1 needs.
 $ErrorActionPreference = 'Stop'
-. "$PSScriptRoot/common.ps1"
+. "$PSScriptRoot/../common.ps1" browser
+$sources = Get-Content "$PSScriptRoot/sources.json" -Raw | ConvertFrom-Json
 $target = 'wasm32-wasip1'
 $work = "$artifacts/work/uutils"
 $output = "$artifacts/browser"
@@ -103,7 +104,7 @@ foreach ($project in $sources.projects) {
 }
 
 Write-Licenses "$work/packages.txt" $packages.Values
-Add-License 'Packages of Rust' $sources.rust 'MIT, Apache-2.0 and others: see the text' 'https://crates.io' @{ 'packages.txt' = "$work/packages.txt" }
+Add-License 'Packages of Rust' $sources.rust 'MIT, Apache-2.0 and others: see the text' 'https://crates.io' @{ 'LICENSES.txt' = "$work/packages.txt" }
 Add-License 'wasi-libc' 'wasi-sdk-34' 'MIT, Apache-2.0 WITH LLVM-exception and others: see the text' 'https://github.com/WebAssembly/wasi-libc' @{ 'LICENSES.txt' = "$PSScriptRoot/licenses/wasi-libc.txt" }
 $rust = "$(& rustc "+$($sources.rust)" --print sysroot)/share/doc/rust"
 $texts = @{}
