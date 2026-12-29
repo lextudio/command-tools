@@ -44,6 +44,7 @@ try {
     Test-Case 'a program for Android is missing' { [IO.File]::Delete("$root/android/lib/arm64-v8a/librg.so") } 'android lacks lib/arm64-v8a/librg.so.'
     Test-Case 'a platform is missing' { [IO.Directory]::Delete("$root/ios", $true) } '* has no ios.'
     Test-Case 'git under the GPL for iOS' { Write-Licenses ios git 'GPL-2.0-only' } 'ios must not have git: GPL-2.0-only.'
+    Test-Case 'LibXDiff for iOS' { Write-Licenses ios LibXDiff 'LGPL-2.1-or-later' } 'ios must not have LibXDiff: LGPL-2.1-or-later.'
     Test-Case 'a program of git for iOS' { Write-File 'ios/native/libgit.a' } 'ios/native/libgit.a does not belong*'
     Test-Case 'a library for tests is missing' { [IO.File]::Delete("$root/ios/tests/win-arm64/embedded-git.dll") } 'ios lacks tests/win-arm64/embedded-git.dll.'
     Test-Case 'another file for tests' { Write-File 'ios/tests/linux-x64/git' } 'ios/tests/linux-x64/git does not belong*'

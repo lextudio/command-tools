@@ -46,5 +46,5 @@ files, and run the tests.
 What is written here has the MIT license. libgit2 has the
 [GPL 2 with a linking exception](https://github.com/libgit2/libgit2/blob/main/COPYING), which allows unlimited use of the compiled library in other programs.
 A part of it, LibXDiff, says in its files that it has the LGPL 2.1 or later, and its COPYING
-[does not mention that](https://github.com/libgit2/libgit2/issues/7104). The LGPL lets a program be linked with it when users can link it again with a
-changed LibXDiff; the sources and scripts here, together with those of the application, are for that.
+[does not mention that](https://github.com/libgit2/libgit2/issues/7104). The exception does not cover it, so it has to be replaced: until then
+`package/pack.ps1` refuses what is built here.

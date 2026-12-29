@@ -8,8 +8,7 @@ sources, and `THIRD-PARTY-NOTICES` beside it has the texts. Who passes on the fi
 - In `android/` the programs of git (`libgit*.so`) and `git-core/` have the same license as git. curl and Mbed TLS are compiled into `libgit-remote-http.so`; Mbed TLS is
   used there under the GPL, version 2 or later.
 - curl has the curl license, jq the MIT license with parts under others, and ripgrep the Unlicense or the MIT license.
-- `ios/` has libgit2 in it, under the GNU General Public License, version 2, with an exception that lets it be linked into any program, and LibXDiff, a part of libgit2, under the
-  GNU Lesser General Public License, version 2.1 or later. Nothing else there is under the GPL.
+- `ios/` has libgit2 in it, under the GNU General Public License, version 2, with an exception that lets it be linked into any program. Nothing else there is under the GPL or the LGPL.
 - The commands of uutils have the MIT license, and the packages compiled into them permissive ones.
 
 ## Sources
