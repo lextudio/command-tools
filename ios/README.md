@@ -1,8 +1,8 @@
 # git for the iPad
 
 A `git` that runs in the process of its caller, because an application for iOS can start no program. It is
-[libgit2](https://github.com/libgit2/libgit2) 1.9.8, unchanged (`externals/libgit2`), and a program of about 4,900 lines of C in `git/` whose commands have the
-options and the output of the real git: clone, status, diff, add, commit, pull, push, fetch, merge, branch, switch, checkout, restore, reset, rm, log, show,
+[libgit2](https://github.com/libgit2/libgit2) 1.9.8, unchanged (`externals/libgit2`), an own comparison of texts (`diff/`), and a program of about 4,900
+lines of C in `git/` whose commands have the options and the output of the real git: clone, status, diff, add, commit, pull, push, fetch, merge, branch, switch, checkout, restore, reset, rm, log, show,
 blame, remote, submodule, stash, tag, config, init, ls-files, ls-tree, cat-file, rev-parse, for-each-ref, diff-tree, ls-remote, apply and clean, also in the
 forms for programs that an IDE's views use (`status --porcelain=v2 -z`, `log --format`, `--pathspec-from-file=-`). It has no rebase, cherry-pick, revert, hooks,
 signatures, credential helpers, Git LFS and SSH. Every address is taken as one of HTTPS that ends with `.git`, also one for SSH; only this machine may use plain
@@ -45,6 +45,7 @@ files, and run the tests.
 
 What is written here has the MIT license. libgit2 has the
 [GPL 2 with a linking exception](https://github.com/libgit2/libgit2/blob/main/COPYING), which allows unlimited use of the compiled library in other programs.
-A part of it, LibXDiff, says in its files that it has the LGPL 2.1 or later, and its COPYING
-[does not mention that](https://github.com/libgit2/libgit2/issues/7104). The exception does not cover it, so it has to be replaced: until then
-`package/pack.ps1` refuses what is built here.
+One part of libgit2 is not used: LibXDiff in `deps/xdiff`, which compares and merges texts. Its files have the LGPL 2.1 or later, and libgit2's COPYING
+[does not mention that](https://github.com/libgit2/libgit2/issues/7104), so the exception does not cover it. `diff/` is there in its place: libdiff of
+[Game of Trees](https://gameoftrees.org), which has the ISC license, finds the lines that stay, and the hunks and the merge are written here, from git's
+documentation and from what git answers. Nothing of it was taken from LibXDiff or from git, and changes to it must keep to that.

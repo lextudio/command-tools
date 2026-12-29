@@ -1,5 +1,5 @@
 #!/usr/bin/env pwsh
-# Makes the git of the iPad version: libgit2 (externals/libgit2, unchanged) and the program in ios/git.
+# Makes the git of the iPad version: libgit2 (externals/libgit2, unchanged, without its deps/xdiff), ios/diff in its place, and the program in ios/git.
 #
 #   build.ps1 <part>    # into artifacts/ios
 #
@@ -15,6 +15,7 @@ $ErrorActionPreference = 'Stop'
 . "$PSScriptRoot/../common.ps1" ios
 $source = "$externals/libgit2"
 $own = "$PSScriptRoot/git"
+$diff = "$PSScriptRoot/diff"
 if (-not [IO.File]::Exists("$source/COPYING")) { throw 'externals/libgit2 is empty: git submodule update --init externals/libgit2' }
 
 if ($Part -ceq 'library') {
@@ -37,11 +38,15 @@ if ($Part -ceq 'library') {
     $texts = @{ 'COPYING' = "$source/COPYING" }  # It has the texts of what libgit2 brings with it, too.
     $address = Get-SourceAddress 'libgit2'
     Add-License 'libgit2' $versions['LIBGIT2_VERSION'] 'GPL-2.0-only WITH GCC-exception-2.0' $address $texts
-    Add-License 'LibXDiff' "of libgit2 $($versions['LIBGIT2_VERSION'])" 'LGPL-2.1-or-later' ($address.Replace('/tree/', '/blob/') + '/deps/xdiff/xdiff.h') $texts
+    $got = [IO.File]::ReadAllText("$diff/libdiff/README.md")
+    if ($got -cnotmatch '(?s)`([0-9a-f]{64})`.*?after ([\d.]+)\)') { throw 'libdiff does not tell its version.' }
+    $gotVersion = $Matches[2]
+    Add-License 'libdiff' "$gotVersion of Game of Trees" 'ISC' "https://github.com/gameoftrees/got/tree/$($Matches[1])" @{ 'LICENSE' = "$diff/libdiff/LICENSE" }
     Add-Component GIT 'https://github.com/libgit2/libgit2' "v$($versions['LIBGIT2_VERSION'])" 'embedded-git'
     Add-Component GIT 'https://github.com/madler/zlib' "v$($versions['ZLIB_VERSION'])" 'embedded-git'
     Add-Component GIT 'https://github.com/PCRE2Project/pcre2' "pcre2-$($versions['PCRE2'])" 'embedded-git'
     Add-Component GIT 'https://github.com/nodejs/llhttp' "v$($versions['llhttp'])" 'embedded-git'
+    Add-Component GIT 'https://github.com/gameoftrees/got' $gotVersion 'embedded-git'
     Show-Files $output
     return
 }
@@ -86,7 +91,7 @@ switch ($system) {
 }
 $options += '-D_GNU_SOURCE', '-Wno-incompatible-pointer-types', '-DPCRE2_STATIC', '-DPCRE2_EXPORT=', '-DPCRE2_EXP_DECL=extern', '-DPCRE2_EXP_DEFN='
 # libgit2 has a process.h of its own, which the system's headers must not get for <process.h>.
-$includes = @("-I$own", "-I$source/include", '-iquote', "$source/src/util", '-iquote', "$source/src/libgit2") + @('pcre2', 'zlib', 'xdiff', 'llhttp').ForEach({ "-I$source/deps/$_" })
+$includes = @("-I$own", "-I$source/include", '-iquote', "$source/src/util", '-iquote', "$source/src/libgit2") + @('pcre2', 'zlib', 'llhttp').ForEach({ "-I$source/deps/$_" }) + "-I$diff"
 $systemFiles = $system -ceq 'win' ? 'win32' : 'unix'
 # The switches are those of libgit2's CMake files.
 $groups = @(
@@ -94,7 +99,9 @@ $groups = @(
        Options = '-DPCRE2_CODE_UNIT_WIDTH=8' }
     @{ Files = "$source/src/util/hash/builtin.c", "$source/src/util/hash/collisiondetect.c", "$source/src/util/hash/rfc6234/*.c", "$source/src/util/hash/sha1dc/*.c"
        Options = '-DSHA1DC_NO_STANDARD_INCLUDES=1', '-DSHA1DC_CUSTOM_INCLUDE_SHA1_C="git2_util.h"', '-DSHA1DC_CUSTOM_INCLUDE_UBC_CHECK_C="git2_util.h"' }
-    @{ Files = "$source/deps/xdiff/*.c", "$source/deps/llhttp/*.c"; Options = @() }
+    @{ Files = "$source/deps/llhttp/*.c"; Options = @() }
+    @{ Files = "$diff/libdiff/*.c"; Options = "-I$diff/libdiff", '-include', "$diff/libdiff/compat.h" }
+    @{ Files = "$diff/*.c"; Options = "-I$diff/libdiff", '-Wall', '-Werror'; IsOwn = $true }
     @{ Files = "$source/deps/zlib/*.c"; Options = @('-DNO_VIZ', '-DSTDC', '-DNO_GZIP') + ($system -ceq 'win' ? @() : @('-DHAVE_SYS_TYPES_H', '-DHAVE_STDINT_H', '-DHAVE_STDDEF_H', '-DHAVE_UNISTD_H')) }
     @{ Files = "$source/deps/pcre2/*.c"
        Options = '-DPCRE2_CODE_UNIT_WIDTH=8', '-DSUPPORT_PCRE2_8', '-DSUPPORT_UNICODE', '-DNEWLINE_DEFAULT=2', '-DLINK_SIZE=2', '-DMAX_VARLOOKBEHIND=255', '-DPARENS_NEST_LIMIT=250',

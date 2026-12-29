@@ -23,8 +23,8 @@ $platforms = [ordered]@{
         Wanted = @('git', 'git-remote-http', 'git-sh-i18n--envsubst', 'curl', 'jq', 'rg').ForEach({ "lib/arm64-v8a/lib$_.so" }) + 'git-core/git-sh-setup'
         Allowed = 'lib/arm64-v8a/*.so', 'git-core/*'
     }
-    # Nothing under the GPL may get into an application for iOS. libgit2 has an exception for programs that are linked with it. LibXDiff, a part of it
-    # under the LGPL, is not covered by that: as long as it is compiled in, no package can be made with ios.
+    # Nothing under the GPL may get into an application for iOS. libgit2 has an exception for programs that are linked with it. LibXDiff, which
+    # libgit2 brings with it, is under the LGPL and not covered by that. ios/diff is there in its place.
     ios = @{
         Wanted = @('lib/LeXtudio.EmbeddedGit.dll', 'native/libembedded-git.a') + $embeddedGitForTests
         Allowed = @('lib/LeXtudio.EmbeddedGit.dll', 'lib/LeXtudio.EmbeddedGit.xml', 'lib/LeXtudio.EmbeddedGit.pdb', 'native/libembedded-git.a') + $embeddedGitForTests
